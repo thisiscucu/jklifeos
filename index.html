@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>JK Life OS</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>JK Archive</title>
 <style>
 :root{color-scheme:light dark;--bg:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--base:#c2c2c2;--ring:rgba(11,11,11,.10);--chip:#f0f0f0;
 --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--good:#006c10;--crit:#dc3c3d}
@@ -15,9 +15,14 @@ body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-syste
 button{font:inherit;color:inherit;cursor:pointer}
 .wrap{max-width:1560px;margin:0 auto;padding:12px 14px}
 header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px}
-h1{font-size:20px;margin:0;letter-spacing:-.01em}
-h1 small{font-size:12px;color:var(--ink2);font-weight:500;margin-left:6px}
-.status{font-size:12px;color:var(--ink2)}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.plain{background:none;border:0;padding:8px 4px;color:var(--ink2);font-weight:600}
+.status{font-size:12px;color:var(--ink2);margin-bottom:8px}
+.status:empty{display:none}
+.monthbar{margin-bottom:10px}
+.monthbar select{font-weight:600;background:var(--surface);color:var(--ink);border:1px solid var(--ring);border-radius:10px;padding:8px 12px;min-height:40px}
+.hb:disabled{opacity:.3;cursor:default}
+input,select,textarea{font-size:16px!important}
 .nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .nav button,.ibtn{background:var(--surface);border:1px solid var(--ring);border-radius:8px;padding:6px 10px;min-height:34px}
 .nav .m{min-width:110px;text-align:center;font-weight:600}
@@ -119,9 +124,11 @@ table.hab td:first-child,table.hab th:first-child{text-align:left;padding-right:
 <body>
 <div class="wrap">
  <header class="top">
-  <div><h1>JK Life OS<small>가계부 · 운동 · 체중 · 습관</small></h1><div class="status" id="status">연결 중…</div></div>
-  <div class="nav" id="nav"></div>
+  <h1>JK Archive</h1>
+  <button class="plain" data-act="settings">⚙ 설정</button>
  </header>
+ <div class="status" id="status"></div>
+ <div class="monthbar" id="nav"></div>
  <div class="tabs" id="tabs"></div>
  <div class="cols">
   <section class="sec" id="sec-money"></section>
@@ -129,15 +136,15 @@ table.hab td:first-child,table.hab th:first-child{text-align:left;padding-right:
   <section class="sec" id="sec-other"></section>
  </div>
 </div>
-<button class="fab" data-act="add">＋ 지출 입력</button>
+<button class="fab" data-act="add">지출</button>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
-<div id="login"><div class="box"><h2>JK Life OS</h2><p class="sub">내 데이터는 내 Google 계정으로만 열립니다.</p><button class="btn pri" data-act="signin" style="width:100%">Google로 로그인</button><div class="hint" id="login-msg"></div></div></div>
+<div id="login"><div class="box"><h2>JK Archive</h2><p class="sub">내 데이터는 내 Google 계정으로만 열립니다.</p><button class="btn pri" data-act="signin" style="width:100%">Google로 로그인</button><div class="hint" id="login-msg"></div></div></div>
 <input type="file" id="csv" accept=".csv,text/csv" hidden>
 <div id="tip"></div><div id="toast"></div>
 
 <script type="module">
 /* =====================================================================
-   JK Life OS — 단일 HTML 대시보드
+   JK Archive — 단일 HTML 대시보드
    1) 아래 FIREBASE_CONFIG를 본인 Firebase 웹앱 설정으로 채우세요. (README.md 참고)
    2) 비워 두면 "로컬 미리보기" 모드로 동작합니다 (이 브라우저에만 저장).
    ===================================================================== */
@@ -160,7 +167,7 @@ const mdw=s=>{const d=parseD(s);return pad(d.getMonth()+1)+'/'+pad(d.getDate())}
 const ymOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
 const clean=o=>JSON.parse(JSON.stringify(o));
 
-const METHODS=['신용카드','체크카드','현금','계좌이체','간편결제'];
+const METHODS=['신용카드','체크카드','현금'];
 const MCOL=['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)'];
 const EXP=['식비','카페·간식','교통','생활·주거','의류','사치품','선물','축의금','조의금','운동·러닝','문화·여가','의료·건강','기타'];
 const isExp=x=>x.type!=='sale'&&x.type!=='inc';
@@ -231,8 +238,7 @@ function attach(st){
  COLLS.forEach(c=>{unsubs.push(st.sub(c,rows=>{apply(c,rows);setStatus('ok');renderAll()},e=>setStatus('err',e&&e.code)))});
 }
 function setStatus(s,x){
- state=s;const m={connecting:'연결 중…',
-  ok:store&&store.mode==='firebase'?'● Firebase 동기화됨'+(userEmail?' · '+userEmail:''):'● 로컬 미리보기 모드 — 이 브라우저에만 저장됩니다 (Firebase 설정 전)',
+ state=s;const m={connecting:'',ok:'',
   err:'저장소 오류: '+(x||''),login:'로그인이 필요합니다'};
  $('#status').textContent=m[s]||'';
 }
@@ -277,10 +283,19 @@ function barChart(items,W,opt){
 const secW=id=>Math.max(240,($(id).clientWidth||340)-30);
 
 /* ---------- header ---------- */
+let navSig='';
+const ymStr=(y,m)=>y+'-'+pad(m);
 function renderHead(){
- const p=S.ym.split('-').map(Number);
- $('#nav').innerHTML='<button data-act="prev" aria-label="이전 달">‹</button><span class="m">'+p[0]+'년 '+p[1]+'월</span><button data-act="next" aria-label="다음 달">›</button>'+(S.ym!==todayStr().slice(0,7)?'<button data-act="thisMonth">이번 달</button>':'')+'<button data-act="settings">⚙ 설정</button>';
- const T=[['money','가계부'],['body','운동·체중'],['other','기타']];
+ const now=new Date(),cur=ymOf(now);
+ let lo=ymOf(new Date(now.getFullYear(),now.getMonth()-11,1));
+ S.tx.concat(S.runs).forEach(x=>{if(x.date&&x.date.slice(0,7)<lo)lo=x.date.slice(0,7)});
+ if(S.ym<lo)lo=S.ym;
+ const hi=S.ym>cur?S.ym:cur,opts=[];
+ for(let y=+lo.slice(0,4),m=+lo.slice(5,7);ymStr(y,m)<=hi;){opts.push(ymStr(y,m));m++;if(m>12){m=1;y++}}
+ opts.reverse();
+ const sig=S.ym+'|'+opts.join(',');
+ if(sig!==navSig){navSig=sig;$('#nav').innerHTML='<select id="ym-sel" aria-label="월 선택">'+opts.map(v=>'<option value="'+v+'"'+(v===S.ym?' selected':'')+'>'+v.slice(0,4)+'년 '+(+v.slice(5,7))+'월</option>').join('')+'</select>'}
+ const T=[['money','가계부'],['body','운동·체중'],['other','일상']];
  $('#tabs').innerHTML=T.map(t=>'<button class="'+(S.tab===t[0]?'on':'')+'" data-act="tab" data-v="'+t[0]+'">'+t[1]+'</button>').join('');
  ['money','body','other'].forEach(k=>$('#sec-'+k).classList.toggle('active',S.tab===k));
 }
@@ -317,16 +332,16 @@ function renderMoney(){
  h+='<div class="card"><h3>일별 지출</h3>'+barChart(items,W,{label:'일별 지출',fmtMax:v=>v>=10000?Math.round(v/1000)/10+'만':v})+'</div>';
  const yS=sum(S.tx.filter(x=>x.type==='sale'&&x.date&&x.date.startsWith(String(p[0]))));
  const ss=sales.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.t||0)-(a.t||0));
- h+='<div class="card list"><h3>중고 판매수익 <button class="btn sm" data-act="add-sale">＋ 판매 기록</button></h3><div class="kpis"><div class="kpi"><div class="l">이달 판매수익</div><div class="v sm good">'+won(sS)+'</div><div class="sub">'+sales.length+'건</div></div><div class="kpi"><div class="l">'+p[0]+'년 누적</div><div class="v sm">'+won(yS)+'</div></div></div><div class="sub" style="margin:6px 0">지출과 합산하지 않고 따로 집계해요.</div>';
- ss.slice(0,10).forEach(x=>{h+='<button class="it" data-act="edit-tx" data-id="'+esc(x.id)+'"><span class="d">'+mdw(x.date)+'</span><span class="t"><b>'+esc(x.memo||'중고 판매')+'</b></span><span class="a good">'+won(x.amount)+'</span></button>'});
- h+='</div>';
+ let sh='<div class="card list"><h3>판매수익 <button class="btn sm" data-act="add-sale">＋ 판매 기록</button></h3><div class="kpis" style="margin-bottom:6px"><div class="kpi"><div class="l">이달 판매수익</div><div class="v sm good">'+won(sS)+'</div><div class="sub">'+sales.length+'건</div></div><div class="kpi"><div class="l">'+p[0]+'년 누적</div><div class="v sm">'+won(yS)+'</div></div></div>';
+ ss.slice(0,10).forEach(x=>{sh+='<button class="it" data-act="edit-tx" data-id="'+esc(x.id)+'"><span class="d">'+mdw(x.date)+'</span><span class="t"><b>'+esc(x.memo||'판매')+'</b></span><span class="a good">'+won(x.amount)+'</span></button>'});
+ sh+='</div>';
  const sorted=exp.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.t||0)-(a.t||0));
  h+='<div class="card list"><h3>지출 내역 ('+sorted.length+'건)</h3>';
  if(!sorted.length)h+='<div class="empty">오른쪽 아래 “＋ 지출 입력”으로 첫 내역을 추가하세요.</div>';
  sorted.slice(0,S.more).forEach(x=>{
   h+='<button class="it" data-act="edit-tx" data-id="'+esc(x.id)+'"><span class="d">'+mdw(x.date)+'</span><span class="t"><b>'+esc(x.cat||'')+'</b>'+(x.method?' · '+esc(x.method):'')+'<small>'+esc(x.memo||'')+'</small></span><span class="a">'+won(x.amount)+'</span></button>'});
  if(sorted.length>S.more)h+='<div class="btnrow"><button class="btn" data-act="more">더 보기</button></div>';
- el.innerHTML=h+'</div>';
+ el.innerHTML=h+'</div>'+sh;
 }
 
 /* ---------- 체중 + 운동 ---------- */
@@ -442,13 +457,13 @@ function renderOther(){
  bad.slice(0,3).forEach(x=>{h+='<div class="sub">· '+mdw(x.date)+' '+esc(x.cat)+' '+won(x.amount)+'</div>'});
  h+='</div>';
  // habits
- const days=[];for(let i=6;i>=0;i--)days.push(addDays(td,-i));
+ const wm=weekStart(td),days=[];for(let i=0;i<7;i++)days.push(addDays(wm,i));
  h+='<div class="card hcard" data-act="hab-year" title="눌러서 연간 기록 보기"><h3>습관 체크 <span><button class="btn sm" data-act="hab-year">연간 보기</button> <button class="btn sm" data-act="hab-manage">관리</button></span></h3>';
  if(!S.habits.length)h+='<div class="empty">습관을 추가해 보세요.</div><div class="chips">'+HAB_SUG.map(n=>'<button class="chip sm" data-act="hab-quick" data-v="'+esc(n)+'">＋ '+esc(n)+'</button>').join('')+'</div>';
  else{
   h+='<table class="hab"><tr><th></th>'+days.map(d=>'<th>'+DOW[parseD(d).getDay()]+'</th>').join('')+'<th></th></tr>';
   S.habits.forEach(hb=>{const cnt=days.filter(d=>isDone(d,hb.id)).length;
-   h+='<tr><td>'+esc(hb.name)+'</td>'+days.map(d=>{const on=isDone(d,hb.id);return '<td><button class="hb '+(on?'on':'')+'" data-act="habit" data-d="'+d+'" data-id="'+esc(hb.id)+'" aria-label="'+esc(hb.name)+' '+d+(on?' 완료':'')+'">'+(on?'✓':'')+'</button></td>'}).join('')+'<td class="sub">'+cnt+'/7</td></tr>'});
+   h+='<tr><td>'+esc(hb.name)+'</td>'+days.map(d=>{const on=isDone(d,hb.id);return '<td><button class="hb '+(on?'on':'')+'"'+(d>td?' disabled':'')+' data-act="habit" data-d="'+d+'" data-id="'+esc(hb.id)+'" aria-label="'+esc(hb.name)+' '+d+(on?' 완료':'')+'">'+(on?'✓':'')+'</button></td>'}).join('')+'<td class="sub">'+cnt+'/7</td></tr>'});
   h+='</table>';
  }
  el.innerHTML=h+'</div>';
@@ -513,7 +528,7 @@ function renderSheet(){
  sheet.classList.toggle('wide',F.kind==='hyear');
  if(F.kind==='tx'){
   const e=F.type==='exp';
-  sheet.innerHTML=head(F.id?(e?'지출 수정':'판매수익 수정'):(e?'빠른 입력':'중고 판매수익 기록'))
+  sheet.innerHTML=head(F.id?(e?'지출 수정':'판매수익 수정'):(e?'빠른 입력':'판매수익 기록'))
   +'<div class="seg"><button class="chip '+(e?'on':'')+'" data-act="type" data-v="exp">지출</button><button class="chip '+(!e?'on':'')+'" data-act="type" data-v="sale">판매수익</button></div>'
   +'<label for="f-amt">금액</label><div class="amtbox"><input id="f-amt" type="text" inputmode="numeric" placeholder="0" autocomplete="off" value="'+esc(fmtAmt(F.amount))+'"><span>원</span></div>'
   +'<div class="chips" style="margin-top:8px">'+[1000,5000,10000,50000].map(n=>'<button class="chip" data-act="q" data-v="'+n+'">+'+n.toLocaleString('ko-KR')+'</button>').join('')+'<button class="chip" data-act="qclear">지우기</button></div>'
@@ -592,7 +607,7 @@ async function saveTx(cont){
  if(F.type==='exp'&&!F.method){hint('결제수단을 선택하세요');return}
  if(F.type==='exp'&&!F.cat){hint('카테고리를 선택하세요');return}
  if(!F.date){hint('날짜를 선택하세요');return}
- const ok=await put('tx',F.id||newId('tx'),{type:F.type,date:F.date,amount:amt,method:F.type==='exp'?F.method:'',cat:F.type==='exp'?F.cat:'중고판매',memo:F.memo.trim()});
+ const ok=await put('tx',F.id||newId('tx'),{type:F.type,date:F.date,amount:amt,method:F.type==='exp'?F.method:'',cat:F.type==='exp'?F.cat:'판매',memo:F.memo.trim()});
  if(!ok)return;
  try{if(F.type==='exp')localStorage.setItem('lastTx',JSON.stringify({method:F.method,cat:F.cat}))}catch(e){}
  S.ym=F.date.slice(0,7);toast(F.type==='exp'?'저장됨 · '+F.cat+' '+won(amt):'판매수익 저장됨 · '+won(amt));
@@ -778,6 +793,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
  const t=e.target;
  if(F&&F.kind==='tx'&&t.id==='f-date')F.date=t.value;
+ if(t.id==='ym-sel'){S.ym=t.value;S.more=40;renderAll()}
  if(t.id==='csv'&&t.files&&t.files[0])importCSV(t.files[0]);
  if(t.dataset&&t.dataset.hname){const hb=S.habits.find(h=>h.id===t.dataset.hname),nm=t.value.trim();
   if(hb&&nm&&nm!==hb.name)put('habits',hb.id,Object.assign({},hb,{name:nm}));else if(hb&&!nm)t.value=hb.name}
