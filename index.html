@@ -30,7 +30,7 @@ button,input,select,textarea{font-family:inherit}
 .mwrap{position:relative}
 .mbtn{color:var(--ink)!important;font-size:15px}
 .mbtn small{font-size:10px;color:var(--ink2)}
-#gear{font-size:20px;line-height:1;padding:6px 8px}
+#gear{font-size:15px;line-height:1;padding:8px 6px}
 .mpop{display:none;position:absolute;right:0;top:100%;z-index:45;background:var(--surface);border:1px solid var(--ring);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);min-width:130px;max-height:60vh;overflow:auto;padding:4px}
 .mpop.open{display:block}
 .mpop button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;border-radius:8px;white-space:nowrap}
@@ -137,7 +137,7 @@ table.hab td:first-child,table.hab th:first-child{text-align:left;padding-right:
 <div class="wrap">
  <header class="top">
   <h1>JK Archive</h1>
-  <div class="hr"><div class="mwrap" id="nav"></div><button class="plain" id="gear" data-act="settings" aria-label="설정">⚙</button></div>
+  <div class="hr"><div class="mwrap" id="nav"></div><button class="plain" id="gear" data-act="settings" aria-label="설정">설정</button></div>
  </header>
  <div class="status" id="status"></div>
  <div class="tabs" id="tabs"></div>
@@ -147,7 +147,7 @@ table.hab td:first-child,table.hab th:first-child{text-align:left;padding-right:
   <section class="sec" id="sec-other"></section>
  </div>
 </div>
-<button class="fab" data-act="add">+지출</button>
+<button class="fab" data-act="add">+ 지출</button>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <div id="login"><div class="box"><h2>JK Archive</h2><p class="sub">내 데이터는 내 Google 계정으로만 열립니다.</p><button class="btn pri" data-act="signin" style="width:100%">Google로 로그인</button><div class="hint" id="login-msg"></div></div></div>
 <input type="file" id="csv" accept=".csv,text/csv" hidden>
@@ -276,16 +276,30 @@ async function signIn(){
 
 /* ---------- charts ---------- */
 function roundTop(x,y,w,h,r){r=Math.min(r,w/2,h);return 'M'+x+','+(y+h)+'L'+x+','+(y+r)+'Q'+x+','+y+' '+(x+r)+','+y+'L'+(x+w-r)+','+y+'Q'+(x+w)+','+y+' '+(x+w)+','+(y+r)+'L'+(x+w)+','+(y+h)+'Z'}
+let gradN=0;
 function barChart(items,W,opt){
- opt=opt||{};const H=opt.h||140,top=14,bot=18,n=items.length;
+ opt=opt||{};const H=opt.h||140,top=14,bot=18,n=items.length,gid='ag'+(++gradN);
  const max=Math.max.apply(null,items.map(i=>i.v).concat([1]));
- const slot=W/n,bw=Math.max(2,Math.min(22,slot*0.62)),ph=H-top-bot;
+ const slot=W/n,ph=H-top-bot,base=top+ph;
+ const P=items.map((it,i)=>[i*slot+slot/2,base-ph*it.v/max]);
  let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+esc(opt.label||'차트')+'">';
+ s+='<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style="stop-color:var(--s1);stop-opacity:.38"/><stop offset="100%" style="stop-color:var(--s1);stop-opacity:0"/></linearGradient></defs>';
  [0,0.5,1].forEach(f=>{const y=top+ph-ph*f;s+='<line x1="0" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="'+(f===0?'var(--base)':'var(--grid)')+'"/>'});
  s+='<text x="0" y="'+(top-3)+'">'+esc(opt.fmtMax?opt.fmtMax(max):max)+'</text>';
+ if(P.length){
+  let d='M'+P[0][0].toFixed(1)+','+P[0][1].toFixed(1);
+  for(let i=0;i<P.length-1;i++){
+   const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||P[i+1];
+   const lo=Math.min(p1[1],p2[1]),hi=Math.max(p1[1],p2[1]),cl=y=>Math.max(lo,Math.min(hi,y));
+   const c1x=p1[0]+(p2[0]-p0[0])/6,c1y=cl(p1[1]+(p2[1]-p0[1])/6),c2x=p2[0]-(p3[0]-p1[0])/6,c2y=cl(p2[1]-(p3[1]-p1[1])/6);
+   d+='C'+c1x.toFixed(1)+','+c1y.toFixed(1)+' '+c2x.toFixed(1)+','+c2y.toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1);
+  }
+  const L=P[P.length-1];
+  s+='<path d="'+d+'L'+L[0].toFixed(1)+','+base+'L'+P[0][0].toFixed(1)+','+base+'Z" fill="url(#'+gid+')"/>';
+  s+='<path d="'+d+'" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+  items.forEach((it,i)=>{if(it.hi&&it.v>0)s+='<circle cx="'+P[i][0].toFixed(1)+'" cy="'+P[i][1].toFixed(1)+'" r="4" fill="var(--s1)" stroke="var(--surface,#fff)" stroke-width="2"/>'});
+ }
  items.forEach((it,i)=>{
-  const x=i*slot+(slot-bw)/2,h=it.v>0?Math.max(3,ph*it.v/max):0,y=top+ph-h;
-  if(h>0)s+='<path d="'+roundTop(x,y,bw,h,4)+'" fill="'+(it.hi?'var(--s2)':'var(--s1)')+'"/>';
   s+='<rect x="'+(i*slot)+'" y="0" width="'+slot+'" height="'+(H-bot)+'" fill="transparent" data-tip="'+esc(it.tip)+'"/>';
   if(it.lab)s+='<text x="'+(i*slot+slot/2)+'" y="'+(H-4)+'" text-anchor="middle">'+esc(it.lab)+'</text>';
  });
@@ -304,7 +318,7 @@ function renderHead(){
   $('#nav').innerHTML='<button class="plain mbtn" id="mbtn" data-act="mtoggle" aria-haspopup="listbox" aria-expanded="false" aria-label="월 선택">'+(+S.ym.slice(5,7))+'월 <small>▾</small></button><div class="mpop" id="mpop" role="listbox">'+opts.map(v=>'<button role="option" class="'+(v===S.ym?'on':'')+'" data-act="mpick" data-v="'+v+'">'+v.slice(2,4)+'년 '+(+v.slice(5,7))+'월</button>').join('')+'</div>';
   applyMOpen();
  }
- const T=[['money','가계부'],['body','운동·체중'],['other','일상']];
+ const T=[['money','지출관리'],['body','운동·체중'],['other','일상']];
  $('#tabs').innerHTML=T.map(t=>'<button class="'+(S.tab===t[0]?'on':'')+'" data-act="tab" data-v="'+t[0]+'">'+t[1]+'</button>').join('');
  ['money','body','other'].forEach(k=>$('#sec-'+k).classList.toggle('active',S.tab===k));
 }
@@ -341,7 +355,7 @@ function renderMoney(){
  h+='<div class="card"><h3>일별 지출</h3>'+barChart(items,W,{label:'일별 지출',fmtMax:v=>v>=10000?Math.round(v/1000)/10+'만':v})+'</div>';
  const yS=sum(S.tx.filter(x=>x.type==='sale'&&x.date&&x.date.startsWith(String(p[0]))));
  const ss=sales.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.t||0)-(a.t||0));
- let sh='<div class="card list"><h3>판매수익 <button class="btn sm" data-act="add-sale">＋ 판매 기록</button></h3><div class="kpis" style="margin-bottom:6px"><div class="kpi"><div class="l">이달 판매수익</div><div class="v sm good">'+won(sS)+'</div><div class="sub">'+sales.length+'건</div></div><div class="kpi"><div class="l">'+p[0]+'년 누적</div><div class="v sm">'+won(yS)+'</div></div></div>';
+ let sh='<div class="card list"><h3>판매 수익 <button class="btn sm" data-act="add-sale">＋ 판매 기록</button></h3><div class="kpis" style="margin-bottom:6px"><div class="kpi"><div class="l">이달 판매 수익</div><div class="v sm good">'+won(sS)+'</div><div class="sub">'+sales.length+'건</div></div><div class="kpi"><div class="l">'+p[0]+'년 누적</div><div class="v sm">'+won(yS)+'</div></div></div>';
  ss.slice(0,10).forEach(x=>{sh+='<button class="it" data-act="edit-tx" data-id="'+esc(x.id)+'"><span class="d">'+mdw(x.date)+'</span><span class="t"><b>'+esc(x.memo||'판매')+'</b></span><span class="a good">'+won(x.amount)+'</span></button>'});
  sh+='</div>';
  const sorted=exp.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.t||0)-(a.t||0));
@@ -537,8 +551,8 @@ function renderSheet(){
  sheet.classList.toggle('wide',F.kind==='hyear');
  if(F.kind==='tx'){
   const e=F.type==='exp';
-  sheet.innerHTML=head(F.id?(e?'지출 수정':'판매수익 수정'):(e?'빠른 입력':'판매수익 기록'))
-  +'<div class="seg"><button class="chip '+(e?'on':'')+'" data-act="type" data-v="exp">지출</button><button class="chip '+(!e?'on':'')+'" data-act="type" data-v="sale">판매수익</button></div>'
+  sheet.innerHTML=head(F.id?(e?'지출 수정':'판매 수익 수정'):(e?'빠른 입력':'판매 수익 기록'))
+  +'<div class="seg"><button class="chip '+(e?'on':'')+'" data-act="type" data-v="exp">지출</button><button class="chip '+(!e?'on':'')+'" data-act="type" data-v="sale">판매 수익</button></div>'
   +'<label for="f-amt">금액</label><div class="amtbox"><input id="f-amt" type="text" inputmode="numeric" placeholder="0" autocomplete="off" value="'+esc(fmtAmt(F.amount))+'"><span>원</span></div>'
   +'<div class="chips" style="margin-top:8px">'+[1000,5000,10000,50000].map(n=>'<button class="chip" data-act="q" data-v="'+n+'">+'+n.toLocaleString('ko-KR')+'</button>').join('')+'<button class="chip" data-act="qclear">지우기</button></div>'
   +'<label for="f-date">날짜</label><div class="chips"><input id="f-date" type="date" value="'+esc(F.date)+'" style="width:auto"><button class="chip" data-act="dq" data-v="0">오늘</button><button class="chip" data-act="dq" data-v="-1">어제</button></div>'
@@ -619,7 +633,7 @@ async function saveTx(cont){
  const ok=await put('tx',F.id||newId('tx'),{type:F.type,date:F.date,amount:amt,method:F.type==='exp'?F.method:'',cat:F.type==='exp'?F.cat:'판매',memo:F.memo.trim()});
  if(!ok)return;
  try{if(F.type==='exp')localStorage.setItem('lastTx',JSON.stringify({method:F.method,cat:F.cat}))}catch(e){}
- S.ym=F.date.slice(0,7);toast(F.type==='exp'?'저장됨 · '+F.cat+' '+won(amt):'판매수익 저장됨 · '+won(amt));
+ S.ym=F.date.slice(0,7);toast(F.type==='exp'?'저장됨 · '+F.cat+' '+won(amt):'판매 수익 저장됨 · '+won(amt));
  if(cont&&!F.id){F.amount='';F.memo='';renderSheet();renderAll();const a=$('#f-amt');if(a)a.focus()}else{closeSheet();renderAll()}
 }
 function runSheet(id){
