@@ -94,6 +94,8 @@ svg text{fill:var(--ink2);font-size:11px;font-family:inherit}
 @media (min-width:700px){.ov{align-items:center}.sheet{border-radius:18px}}
 .sh-head{display:flex;justify-content:space-between;align-items:center;margin:0 -16px 10px;padding:14px 16px 10px;font-size:16px;position:sticky;top:0;z-index:2;background:var(--surface)}
 .sheet label,.lbl{display:block;font-size:12px;color:var(--ink2);margin:12px 0 5px;font-weight:600}
+input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left;min-height:42px}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 input[type=text],input[type=date],input[type=number],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ring);border-radius:10px;padding:10px;min-height:42px}
 .amtbox{display:flex;align-items:center;gap:6px}
 .amtbox input{font-size:26px!important;font-weight:700;text-align:right}
@@ -114,7 +116,7 @@ input[type=text],input[type=date],input[type=number],textarea{width:100%;font:in
 .chk input{width:20px;height:20px;min-height:0}
 #tip{position:fixed;z-index:80;pointer-events:none;background:var(--ink);color:var(--bg);padding:5px 8px;border-radius:6px;font-size:12px;display:none;max-width:240px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:13px;z-index:90;display:none}
-.wrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1fr);gap:8px;align-items:end;margin-top:8px}
+.wrow{padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--grid);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1fr);gap:8px;align-items:end;margin-top:8px}
 .wrow>div{min-width:0}
 .wrow label{font-size:12px;color:var(--ink2);display:block;margin:0 0 3px}
 .wrow input{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:42px;min-height:42px;padding:0 8px;-webkit-appearance:none;appearance:none;text-align:left;line-height:42px}
@@ -625,8 +627,8 @@ function renderSheet(){
   const c=F.c;
   sheet.innerHTML=head('설정')
   +'<label>화면 테마</label><div class="seg3" id="theme-seg">'+[['auto','자동'],['light','화이트'],['dark','다크']].map(t=>'<button class="chip '+(curTheme()===t[0]?'on':'')+'" data-act="theme" data-v="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>'
-  +'<label for="s-b">월 예산 (원, 0이면 숨김)</label><input id="s-b" type="number" inputmode="numeric" value="'+esc(c.budget)+'">'
-  +'<label for="s-g">월 러닝 목표 (km)</label><input id="s-g" type="number" inputmode="numeric" value="'+esc(c.runGoal)+'">'
+  +'<label for="s-b">월 예산 (원, 0이면 숨김)</label><input id="s-b" type="text" inputmode="numeric" data-fmt="1" autocomplete="off" value="'+esc(fmtAmt(c.budget))+'">'
+  +'<label for="s-g">월 러닝 목표 (km)</label><input id="s-g" type="text" inputmode="numeric" data-fmt="1" autocomplete="off" value="'+esc(fmtAmt(c.runGoal))+'">'
   +'<label>체중 관리</label><div class="in2" style="margin-top:0"><div><label for="s-h">키 (cm)</label><input id="s-h" type="number" inputmode="decimal" value="'+esc(c.heightCm||'')+'"></div><div><label for="s-sk">시작 체중 (kg, 비우면 첫 기록)</label><input id="s-sk" type="number" step="0.1" inputmode="decimal" value="'+esc(c.startKg||'')+'"></div><div><label for="s-gk">목표 체중 (kg)</label><input id="s-gk" type="number" step="0.1" inputmode="decimal" value="'+esc(c.goalKg||'')+'"></div><div><label for="s-gd">목표 날짜</label><input id="s-gd" type="date" value="'+esc(c.goalDate||'')+'"></div></div>'
   +'<label for="s-cn">챌린지 이름</label><input id="s-cn" type="text" value="'+esc(c.chName)+'">'
   +'<label>챌린지 기간</label><div class="chips"><input id="s-cs" type="date" value="'+esc(c.chStart)+'" style="width:auto"><input id="s-ce" type="date" value="'+esc(c.chEnd)+'" style="width:auto"></div>'
@@ -712,7 +714,7 @@ function settingsSheet(){F={kind:'settings',c:Object.assign({},cfg(),{chCats:cfg
 async function saveCfg(){
  const c=F.c,cs=$('#s-cs').value,ce=$('#s-ce').value;
  if(!cs||!ce||ce<cs){hint('챌린지 기간을 확인하세요');return}
- const data={budget:Math.max(0,parseInt($('#s-b').value,10)||0),runGoal:Math.max(0,parseInt($('#s-g').value,10)||0),
+ const data={budget:Math.max(0,parseInt($('#s-b').value.replace(/,/g,''),10)||0),runGoal:Math.max(0,parseInt($('#s-g').value.replace(/,/g,''),10)||0),
   heightCm:parseFloat($('#s-h').value)||0,startKg:parseFloat($('#s-sk').value)||0,goalKg:parseFloat($('#s-gk').value)||0,goalDate:$('#s-gd').value||'',
   chName:$('#s-cn').value.trim()||'챌린지',chStart:cs,chEnd:ce,chCats:c.chCats};
  if(await put('meta','cfg',data)){toast('설정 저장됨');closeSheet();renderAll()}
@@ -832,6 +834,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('input',e=>{
  const t=e.target;
+ if(t.dataset&&t.dataset.fmt){t.value=fmtAmt(t.value)}
  if(F&&F.kind==='tx'){
   if(t.id==='f-amt'){F.amount=t.value.replace(/\D/g,'');t.value=fmtAmt(F.amount)}
   else if(t.id==='f-memo')F.memo=t.value;
