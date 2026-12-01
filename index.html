@@ -7,9 +7,9 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{color-scheme:light dark;--bg:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--base:#c2c2c2;--ring:rgba(11,11,11,.10);--chip:#f0f0f0;
+:root{color-scheme:light dark;--bg:#f3f4f6;--surface:#fff;--float:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.08);--ink:#191919;--ink2:#666;--grid:#e7e7e7;--base:#c2c2c2;--ring:rgba(11,11,11,.10);--chip:#f0f0f0;
 --volt:#8fd400;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--good:#006c10;--crit:#dc3c3d}
-@media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--base:#474747;--ring:rgba(255,255,255,.10);--chip:#262626;
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--surface:#1a1a1c;--float:0 1px 0 rgba(255,255,255,.04) inset,0 8px 24px rgba(0,0,0,.55);--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--base:#474747;--ring:rgba(255,255,255,.10);--chip:#262626;
 --volt:#c6ff1a;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--good:#53c556;--crit:#eb6263}}
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -31,7 +31,7 @@ button,input,select,textarea{font-family:inherit}
 .mbtn{color:var(--ink)!important;font-size:15px}
 .mbtn small{font-size:10px;color:var(--ink2)}
 #gear{font-size:15px;line-height:1;padding:8px 6px}
-.mpop{display:none;position:absolute;right:0;top:100%;z-index:45;background:var(--surface);border:1px solid var(--ring);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);min-width:130px;max-height:60vh;overflow:auto;padding:4px}
+.mpop{display:none;position:absolute;right:0;top:100%;z-index:45;background:var(--surface);border:0;border-radius:16px;box-shadow:0 12px 32px rgba(16,24,40,.18);min-width:130px;max-height:60vh;overflow:auto;padding:4px}
 .mpop.open{display:block}
 .mpop button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;border-radius:8px;white-space:nowrap}
 .mpop button.on{font-weight:700;background:var(--chip)}
@@ -39,14 +39,14 @@ button,input,select,textarea{font-family:inherit}
 .nav button,.ibtn{background:var(--surface);border:1px solid var(--ring);border-radius:8px;padding:6px 10px;min-height:34px}
 .nav .m{min-width:110px;text-align:center;font-weight:600}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
-.tabs button{flex:1;padding:9px 6px;border-radius:10px;border:1px solid var(--ring);background:var(--surface);font-weight:600}
+.tabs button{flex:1;padding:9px 6px;border-radius:14px;border:0;box-shadow:var(--float);background:var(--surface);font-weight:600}
 .tabs button.on{background:var(--ink);color:var(--bg)}
 .cols{display:block}
 .sec{display:none}
 .sec.active{display:block}
 @media (min-width:1000px){.tabs{display:none}.cols{display:grid;grid-template-columns:9fr 7fr 4fr;gap:14px;align-items:start}.sec{display:block}}
 .sech{font-size:12px;letter-spacing:.04em;color:var(--ink2);margin:0 2px 8px;font-weight:700}
-.card{background:var(--surface);border:1px solid var(--ring);border-radius:14px;padding:14px;margin-bottom:12px}
+.card{background:var(--surface);border:0;border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:var(--float)}
 .card h3{margin:0 0 10px;font-size:13px;color:var(--ink2);font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
 .kpi .l{font-size:12px;color:var(--ink2)}
@@ -82,7 +82,7 @@ svg text{fill:var(--ink2);font-size:11px;font-family:inherit}
 .it .a{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .empty{color:var(--ink2);font-size:13px;padding:6px 0}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.btn{background:var(--chip);border:1px solid var(--ring);border-radius:10px;padding:8px 12px;min-height:38px;font-weight:600}
+.btn{background:var(--chip);border:1px solid transparent;border-radius:10px;padding:8px 12px;min-height:38px;font-weight:600}
 .btn.sm{min-height:30px;padding:3px 10px;font-size:12px}
 .btn.pri{background:var(--s1);border-color:var(--s1);color:#fff}
 .btn.danger{color:var(--crit)}
@@ -129,7 +129,7 @@ table.hab td:first-child,table.hab th:first-child{text-align:left;padding-right:
 .mrow input{min-height:38px}
 #login{position:fixed;inset:0;background:var(--bg);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
 #login.open{display:flex}
-#login .box{background:var(--surface);border:1px solid var(--ring);border-radius:18px;padding:28px;max-width:360px;width:100%;text-align:center}
+#login .box{background:var(--surface);border:0;box-shadow:var(--float);border-radius:18px;padding:28px;max-width:360px;width:100%;text-align:center}
 #login h2{margin:0 0 6px}
 </style>
 </head>
