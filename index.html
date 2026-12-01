@@ -89,10 +89,10 @@ svg text{fill:var(--ink2);font-size:11px;font-family:inherit}
 .fab{position:fixed;right:16px;bottom:16px;z-index:20;background:var(--s1);color:#fff;border:0;border-radius:28px;padding:14px 20px;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:none;align-items:flex-end;justify-content:center}
 .ov.open{display:flex}
-.sheet{background:var(--surface);width:100%;max-width:520px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 20px}
+.sheet{background:var(--surface);width:100%;max-width:520px;max-height:92vh;max-height:calc(100dvh - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:18px 18px 0 0;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
 .sheet.wide{max-width:780px}
 @media (min-width:700px){.ov{align-items:center}.sheet{border-radius:18px}}
-.sh-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:16px}
+.sh-head{display:flex;justify-content:space-between;align-items:center;margin:0 -16px 10px;padding:14px 16px 10px;font-size:16px;position:sticky;top:0;z-index:2;background:var(--surface)}
 .sheet label,.lbl{display:block;font-size:12px;color:var(--ink2);margin:12px 0 5px;font-weight:600}
 input[type=text],input[type=date],input[type=number],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ring);border-radius:10px;padding:10px;min-height:42px}
 .amtbox{display:flex;align-items:center;gap:6px}
@@ -111,10 +111,14 @@ input[type=text],input[type=date],input[type=number],textarea{width:100%;font:in
 .chk input{width:20px;height:20px;min-height:0}
 #tip{position:fixed;z-index:80;pointer-events:none;background:var(--ink);color:var(--bg);padding:5px 8px;border-radius:6px;font-size:12px;display:none;max-width:240px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:13px;z-index:90;display:none}
-.wrow{display:grid;grid-template-columns:2fr 2fr 1fr;gap:8px;align-items:end;margin-top:8px}
+.wrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1fr);gap:8px;align-items:end;margin-top:8px}
+.wrow>div{min-width:0}
 .wrow label{font-size:12px;color:var(--ink2);display:block;margin:0 0 3px}
-.wrow input{min-height:38px;padding:7px;min-width:0}
-.wrow .btn{min-height:38px;padding:0 6px}
+.wrow input{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:42px;min-height:42px;padding:0 8px;-webkit-appearance:none;appearance:none;text-align:left;line-height:42px}
+.wrow input[type=date]{text-align:left}
+.wrow input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.2em}
+.wrow input[type=date]::-webkit-calendar-picker-indicator{display:none}
+.wrow .btn{height:42px;min-height:42px;padding:0 6px}
 .in2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .in2 label{font-size:12px;color:var(--ink2);display:block;margin:0 0 3px}
 .in2 input{min-height:38px;padding:7px}
@@ -620,7 +624,7 @@ function renderSheet(){
   +'<label>챌린지 기간</label><div class="chips"><input id="s-cs" type="date" value="'+esc(c.chStart)+'" style="width:auto"><input id="s-ce" type="date" value="'+esc(c.chEnd)+'" style="width:auto"></div>'
   +'<label>챌린지 제한 카테고리</label><div class="chips">'+EXP.map(v=>'<button class="chip '+(c.chCats.indexOf(v)>=0?'on':'')+'" data-act="chcat" data-v="'+esc(v)+'">'+esc(v)+'</button>').join('')+'</div>'
   +'<div class="hint" id="hint"></div><div class="actions"><button class="btn pri" data-act="savecfg">저장</button></div>'
-  +'<div class="actions"><button class="btn" data-act="backup">백업(JSON) 내려받기</button>'+(store&&store.mode==='firebase'?'<button class="btn" data-act="signout">로그아웃</button>':'')+'</div>';
+  +'<div class="actions"><button class="btn" data-act="close">닫기</button>'+(store&&store.mode==='firebase'?'<button class="btn" data-act="signout">로그아웃</button>':'')+'</div>';
  }else if(F.kind==='msg'){
   sheet.innerHTML=head(F.title)+'<div style="white-space:pre-line">'+esc(F.text)+'</div><div class="actions"><button class="btn pri" data-act="close">확인</button></div>';
  }
