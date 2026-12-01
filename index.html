@@ -405,33 +405,32 @@ function renderBody(){
   const ref=days=>{const lim=addDays(last.date,-days);let r=null;ws.forEach(w=>{if(w.date<=lim)r=w});return r};
   const dir=c.goalKg>0?(c.goalKg<start?-1:1):0;
   const chg=r=>{if(!r)return '<div class="v sm">-</div>';const d=cur-r.kg,good=dir?d*dir>0:null;return '<div class="v sm '+(good===null?'':d===0?'':good?'good':'crit')+'">'+(d>0?'▲ ':d<0?'▼ ':'')+Math.abs(d).toFixed(1)+'kg</div>'};
-  const bmi=c.heightCm>0?cur/Math.pow(c.heightCm/100,2):0;
   h+='<div class="kpis"><div class="kpi"><div class="l">현재 체중 ('+mdw(last.date)+')</div><div class="v xl">'+cur.toFixed(1)+'<span class="sub"> kg</span></div></div>'
    +'<div class="kpi"><div class="l">목표까지</div>'+(c.goalKg>0?'<div class="v sm">'+(Math.abs(cur-c.goalKg)).toFixed(1)+'kg</div><div class="sub">목표 '+c.goalKg+'kg</div>':'<div class="v sm">-</div><div class="sub"><button class="btn sm" data-act="settings">목표 설정</button></div>')+'</div>'
-   +'<div class="kpi"><div class="l">7일 변화</div>'+chg(ref(7))+'</div><div class="kpi"><div class="l">30일 변화</div>'+chg(ref(30))+'</div>'
-   +(bmi?'<div class="kpi"><div class="l">BMI</div><div class="v sm">'+bmi.toFixed(1)+'</div></div>':'')
+   +'<div class="kpi"><div class="l">7일 변화</div>'+chg(ref(7))+'</div>'
    +(last.fat?'<div class="kpi"><div class="l">체지방</div><div class="v sm">'+(+last.fat).toFixed(1)+'%</div></div>':'')+'</div>';
   if(c.goalKg>0&&start!==c.goalKg){
    const pc=Math.max(0,Math.min(1,(cur-start)/(c.goalKg-start)));
-   h+='<div style="margin-top:12px"><div class="sub">시작 '+start.toFixed(1)+'kg → 목표 '+c.goalKg+'kg · 진행 '+Math.round(pc*100)+'%</div><div class="bar"><i style="width:'+pc*100+'%;background:var(--s3)"></i></div></div>';
+   let wk2='';if(c.goalDate&&c.goalDate>td){const nd=(c.goalKg-cur)/(dayDiff(td,c.goalDate)/7);wk2=' · 매주 '+(nd>0?'+':'')+nd.toFixed(2)+'kg 필요'}
+   h+='<div style="margin-top:12px"><div class="sub">시작 '+start.toFixed(1)+'kg → 목표 '+c.goalKg+'kg · 진행 '+Math.round(pc*100)+'%'+wk2+'</div><div class="bar"><i style="width:'+pc*100+'%;background:var(--s3)"></i></div></div>';
   }
   const r28=ws.filter(w=>w.date>=addDays(last.date,-28));let slope=null;
   if(r28.length>=3){const xs=r28.map(w=>dayDiff(r28[0].date,w.date)),ys=r28.map(w=>+w.kg),n=xs.length,mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;let nu=0,de=0;xs.forEach((x,i)=>{nu+=(x-mx)*(ys[i]-my);de+=(x-mx)*(x-mx)});if(de>0)slope=nu/de*7}
   let note=[];
   if(slope!==null)note.push('최근 4주 추세 주 '+(slope>0?'+':'')+slope.toFixed(2)+'kg');
-  if(c.goalKg>0&&c.goalDate&&c.goalDate>td){const wk=dayDiff(td,c.goalDate)/7,need=(c.goalKg-cur)/wk;note.push(mdw(c.goalDate)+'까지 주 '+(need>0?'+':'')+need.toFixed(2)+'kg 필요')}
   if(note.length)h+='<div class="sub" style="margin-top:6px">'+esc(note.join(' · '))+'</div>';
   h+='<div class="chips" style="margin:12px 0 4px">'+[[30,'30일'],[90,'90일'],[365,'1년'],['all','전체']].map(r=>'<button class="chip sm '+(S.wRange===r[0]?'on':'')+'" data-act="wrange" data-v="'+r[0]+'">'+r[1]+'</button>').join('')+'</div>'
    +weightChart(ws,W,S.wRange,c)
    +'<div class="lg"><span><i class="dot"></i>일별</span><span><i style="border-color:var(--volt)"></i>7일 이동평균</span>'+(c.goalKg>0?'<span><i style="border-color:var(--s3);border-top-style:dashed"></i>목표</span>':'')+'</div>';
  }else h+='<div class="empty">첫 체중을 기록해 보세요. 기록이 쌓이면 추이, 7일 평균, 목표 달성 페이스가 표시됩니다.</div>';
- h+='<div class="wrow"><div><label for="w-date">날짜</label><input id="w-date" type="date" value="'+td+'"></div><div><label for="w-kg">체중 (kg)</label><input id="w-kg" type="number" step="0.1" inputmode="decimal" placeholder="예: 72.4" value="'+esc(todayW?todayW.kg:'')+'"></div><button class="btn pri" data-act="wsave">입력</button></div></div>';
+ h+='</div>';
+ h+='<div class="card list"><h3>체중 기록</h3><div class="wrow"><div><label for="w-date">날짜</label><input id="w-date" type="date" value="'+td+'"></div><div><label for="w-kg">체중 (kg)</label><input id="w-kg" type="number" step="0.1" inputmode="decimal" placeholder="예: 72.4" value="'+esc(todayW?todayW.kg:'')+'"></div><button class="btn pri" data-act="wsave">입력</button></div>';
  if(ws.length){
-  h+='<div class="card list"><h3>체중 기록</h3>';
   ws.slice(-8).reverse().forEach((w,i,a)=>{const prev=ws[ws.indexOf(w)-1],d=prev?+w.kg-prev.kg:null;
    h+='<button class="it" data-act="edit-w" data-id="'+esc(w.id)+'"><span class="d">'+mdw(w.date)+'</span><span class="t"><b>'+(+w.kg).toFixed(1)+'kg</b>'+(w.fat?' · 체지방 '+esc(w.fat)+'%':'')+'<small>'+esc(w.note||'')+'</small></span><span class="a sub">'+(d===null?'':(d>0?'▲ ':d<0?'▼ ':'')+Math.abs(d).toFixed(1))+'</span></button>'});
-  h+='</div>';
+  
  }
+ h+='</div>';
  const wBody=h;h='';
  // running
  const mr=S.runs.filter(r=>r.date&&r.date.startsWith(ym));
@@ -511,11 +510,15 @@ function dayDone(date,sel){
  if(sel==='all'){if(!S.habits.length)return 0;let n=0;S.habits.forEach(h=>{if(isDone(date,h.id))n++});return n/S.habits.length}
  return isDone(date,sel)?1:0;
 }
-function yearStats(year,sel){
- const td=todayStr(),y0=year+'-01-01',y1=year+'-12-31',end=td<y1?td:y1;
+function habFirst(sel){
  const hs=sel==='all'?S.habits:S.habits.filter(h=>h.id===sel);let first=null;
  hs.forEach(h=>{if(h.created&&(!first||h.created<first))first=h.created});
  Object.keys(S.hlog).forEach(dt=>{if(hs.some(h=>isDone(dt,h.id))&&(!first||dt<first))first=dt});
+ return first;
+}
+function yearStats(year,sel){
+ const td=todayStr(),y0=year+'-01-01',y1=year+'-12-31',end=td<y1?td:y1;
+ const first=habFirst(sel);
  const ys=first&&first>y0?first:y0;
  let done=0,longest=0,run=0,elapsed=0;
  if(end>=ys)for(let d=ys;d<=end;d=addDays(d,1)){elapsed++;const ok=sel==='all'?dayDone(d,'all')===1:dayDone(d,sel)===1;if(ok){done++;run++;if(run>longest)longest=run}else run=0}
@@ -524,7 +527,9 @@ function yearStats(year,sel){
  return{done:done,elapsed:elapsed,rate:elapsed?Math.round(done/elapsed*100):0,longest:longest,cur:cur};
 }
 function heatmap(year,sel){
- const td=todayStr(),y0=year+'-01-01',y1=year+'-12-31',off=(parseD(y0).getDay()+6)%7,cell=12,gap=3,L=22,T=16;
+ const td=todayStr(),y1=year+'-12-31',fm=habFirst(sel),fs0=fm?fm.slice(0,7)+'-01':null;let y0=year+'-01-01';if(fs0&&fs0>y0)y0=fs0;
+ if(y0>y1)return '<div class="empty">이 해에는 기록이 없어요.</div>';
+ const off=(parseD(y0).getDay()+6)%7,cell=12,gap=3,L=22,T=16;
  const weeks=Math.ceil((off+dayDiff(y0,y1)+1)/7);
  let s='<svg width="'+(L+weeks*(cell+gap))+'" height="'+(T+7*(cell+gap))+'" role="img" aria-label="'+year+'년 습관 달성 기록">';
  ['월','','수','','금','','일'].forEach((t,i)=>{if(t)s+='<text x="0" y="'+(T+i*(cell+gap)+cell-2)+'">'+t+'</text>'});
