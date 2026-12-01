@@ -111,6 +111,10 @@ input[type=text],input[type=date],input[type=number],textarea{width:100%;font:in
 .chk input{width:20px;height:20px;min-height:0}
 #tip{position:fixed;z-index:80;pointer-events:none;background:var(--ink);color:var(--bg);padding:5px 8px;border-radius:6px;font-size:12px;display:none;max-width:240px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:13px;z-index:90;display:none}
+.wrow{display:grid;grid-template-columns:2fr 2fr 1fr;gap:8px;align-items:end;margin-top:8px}
+.wrow label{font-size:12px;color:var(--ink2);display:block;margin:0 0 3px}
+.wrow input{min-height:38px;padding:7px;min-width:0}
+.wrow .btn{min-height:38px;padding:0 6px}
 .in2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .in2 label{font-size:12px;color:var(--ink2);display:block;margin:0 0 3px}
 .in2 input{min-height:38px;padding:7px}
@@ -340,7 +344,7 @@ function renderMoney(){
   h+='<div style="margin-top:12px"><div class="sub">월 예산 '+won(c.budget)+' · '+Math.round(pc*100)+'% 사용</div><div class="bar"><i style="width:'+Math.min(100,pc*100)+'%;background:'+bc+'"></i></div><div class="sub '+(pc>1?'crit':'')+'">'+(pc>1?'⚠ '+won(eS-c.budget)+' 초과':won(c.budget-eS)+' 남음')+'</div></div>';
  }else h+='<div class="sub" style="margin-top:10px">월 예산이 없어요. <button class="btn sm" data-act="settings">예산 설정</button></div>';
  if(isCur&&eS>0)h+='<div class="sub" style="margin-top:8px">일평균 '+won(eS/de)+' · 이 속도면 월말 약 '+won(eS/de*dim)+'</div>';
- h+='</div>';
+ h+='</div>@@DAY@@';
  const mm=METHODS.map((m,i)=>({n:m,v:sum(exp.filter(x=>x.method===m)),c:MCOL[i]}));
  const other=eS-mm.reduce((s,x)=>s+x.v,0);if(other>0)mm.push({n:'미분류',v:other,c:'var(--base)'});
  h+='<div class="card"><h3>결제수단별 지출</h3>';
@@ -351,7 +355,7 @@ function renderMoney(){
  const cl=Object.keys(cs).map(k=>({k:k,v:cs[k]})).sort((a,b)=>b.v-a.v),cm=cl.length?cl[0].v:1;
  h+='<div class="card"><h3>카테고리별 지출</h3>'+(cl.length?cl.map(x=>'<div class="row" data-tip="'+esc(x.k+' · '+won(x.v)+' · '+Math.round(x.v/eS*100)+'%')+'"><span>'+esc(x.k)+'</span><div class="tr"><i style="width:'+(x.v/cm*100)+'%"></i></div><span class="amt">'+won(x.v)+'</span></div>').join(''):'<div class="empty">아직 내역이 없어요.</div>')+'</div>';
  const items=[];for(let d=1;d<=dim;d++){const ds=ym+'-'+pad(d),v=sum(exp.filter(x=>x.date===ds));items.push({v:v,tip:p[1]+'/'+d+'('+DOW[parseD(ds).getDay()]+') · '+won(v),lab:(d===1||d%5===0)?String(d):'',hi:isCur&&d===de})}
- h+='<div class="card"><h3>일별 지출</h3>'+barChart(items,W,{label:'일별 지출',fmtMax:v=>v>=10000?Math.round(v/1000)/10+'만':v})+'</div>';
+ const dayCard='<div class="card"><h3>일별 지출</h3>'+barChart(items,W,{label:'일별 지출',fmtMax:v=>v>=10000?Math.round(v/1000)/10+'만':v})+'</div>';
  const yS=sum(S.tx.filter(x=>x.type==='sale'&&x.date&&x.date.startsWith(String(p[0]))));
  const ss=sales.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.t||0)-(a.t||0));
  let sh='<div class="card list"><h3>판매 수익 <button class="btn sm" data-act="add-sale">＋ 판매 기록</button></h3><div class="kpis" style="margin-bottom:6px"><div class="kpi"><div class="l">이달 판매 수익</div><div class="v sm good">'+won(sS)+'</div><div class="sub">'+sales.length+'건</div></div><div class="kpi"><div class="l">'+p[0]+'년 누적</div><div class="v sm">'+won(yS)+'</div></div></div>';
@@ -363,7 +367,7 @@ function renderMoney(){
  sorted.slice(0,S.more).forEach(x=>{
   h+='<button class="it" data-act="edit-tx" data-id="'+esc(x.id)+'"><span class="d">'+mdw(x.date)+'</span><span class="t"><b>'+esc(x.cat||'')+'</b>'+(x.method?' · '+esc(x.method):'')+'<small>'+esc(x.memo||'')+'</small></span><span class="a">'+won(x.amount)+'</span></button>'});
  if(sorted.length>S.more)h+='<div class="btnrow"><button class="btn" data-act="more">더 보기</button></div>';
- el.innerHTML=h+'</div>'+sh;
+ el.innerHTML=h.replace('@@DAY@@',()=>dayCard)+'</div>'+sh;
 }
 
 /* ---------- 체중 + 운동 ---------- */
@@ -421,8 +425,7 @@ function renderBody(){
    +weightChart(ws,W,S.wRange,c)
    +'<div class="lg"><span><i class="dot"></i>일별</span><span><i style="border-color:var(--volt)"></i>7일 이동평균</span>'+(c.goalKg>0?'<span><i style="border-color:var(--s3);border-top-style:dashed"></i>목표</span>':'')+'</div>';
  }else h+='<div class="empty">첫 체중을 기록해 보세요. 기록이 쌓이면 추이, 7일 평균, 목표 달성 페이스가 표시됩니다.</div>';
- h+='<div class="in2"><div><label for="w-date">날짜</label><input id="w-date" type="date" value="'+td+'"></div><div><label for="w-kg">체중 (kg)</label><input id="w-kg" type="number" step="0.1" inputmode="decimal" placeholder="예: 72.4" value="'+esc(todayW?todayW.kg:'')+'"></div></div>'
-  +'<button class="btn pri" data-act="wsave" style="margin-top:8px;width:100%">체중 기록</button></div>';
+ h+='<div class="wrow"><div><label for="w-date">날짜</label><input id="w-date" type="date" value="'+td+'"></div><div><label for="w-kg">체중 (kg)</label><input id="w-kg" type="number" step="0.1" inputmode="decimal" placeholder="예: 72.4" value="'+esc(todayW?todayW.kg:'')+'"></div><button class="btn pri" data-act="wsave">입력</button></div></div>';
  if(ws.length){
   h+='<div class="card list"><h3>체중 기록</h3>';
   ws.slice(-8).reverse().forEach((w,i,a)=>{const prev=ws[ws.indexOf(w)-1],d=prev?+w.kg-prev.kg:null;
@@ -434,7 +437,7 @@ function renderBody(){
  const mr=S.runs.filter(r=>r.date&&r.date.startsWith(ym));
  const km=mr.reduce((s,r)=>s+(+r.km||0),0),sec=mr.reduce((s,r)=>s+(+r.sec||0),0);
  const rd=new Set(S.runs.map(r=>r.date));let d=td;const todayDone=rd.has(d);if(!todayDone)d=addDays(d,-1);let st=0;while(rd.has(d)){st++;d=addDays(d,-1)}
- h+='<div class="sech">러닝</div><div class="card"><div class="kpis">'
+ h+='<div class="card"><div class="kpis">'
   +'<div class="kpi"><div class="l">이달 거리</div><div class="v">'+km.toFixed(1)+'<span class="sub"> km</span></div></div>'
   +'<div class="kpi"><div class="l">횟수</div><div class="v sm">'+mr.length+'회</div></div>'
   +'<div class="kpi"><div class="l">평균 페이스</div><div class="v sm">'+(km>0?fmtPace(sec/km):'-')+'</div></div>'
@@ -450,7 +453,7 @@ function renderBody(){
  mr.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.t||0)-(a.t||0)).forEach(r=>{
   h+='<button class="it" data-act="edit-run" data-id="'+esc(r.id)+'"><span class="d">'+mdw(r.date)+'</span><span class="t"><b>'+(+r.km).toFixed(2)+'km</b> · '+fmtPace(r.sec/r.km)+'/km<small>'+fmtDur(r.sec)+(r.hr?' · ♥ '+esc(r.hr):'')+(r.title?' · '+esc(r.title):'')+'</small></span><span></span></button>'});
  h+='</div>';
- el.innerHTML=h+'<div class="sech" style="margin-top:6px">체중</div>'+wBody;
+ el.innerHTML=h+wBody;
 }
 
 /* ---------- 기타: 컨디션 · 챌린지 · D-day · 습관 ---------- */
