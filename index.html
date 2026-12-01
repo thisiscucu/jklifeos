@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>JK Archive</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;--bg:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--base:#c2c2c2;--ring:rgba(11,11,11,.10);--chip:#f0f0f0;
 --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--good:#006c10;--crit:#dc3c3d}
@@ -11,7 +13,7 @@
 --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--good:#53c556;--crit:#eb6263}}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding-bottom:84px}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "Pretendard Variable",Pretendard,system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding-bottom:84px}
 button{font:inherit;color:inherit;cursor:pointer}
 .wrap{max-width:1560px;margin:0 auto;padding:12px 14px}
 header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px}
@@ -23,6 +25,16 @@ h1{font-size:22px;margin:0;letter-spacing:-.01em}
 .monthbar select{font-weight:600;background:var(--surface);color:var(--ink);border:1px solid var(--ring);border-radius:10px;padding:8px 12px;min-height:40px}
 .hb:disabled{opacity:.3;cursor:default}
 input,select,textarea{font-size:16px!important}
+button,input,select,textarea{font-family:inherit}
+.hr{display:flex;align-items:center;gap:2px}
+.mwrap{position:relative}
+.mbtn{color:var(--ink)!important;font-size:15px}
+.mbtn small{font-size:10px;color:var(--ink2)}
+#gear{font-size:20px;line-height:1;padding:6px 8px}
+.mpop{display:none;position:absolute;right:0;top:100%;z-index:45;background:var(--surface);border:1px solid var(--ring);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);min-width:130px;max-height:60vh;overflow:auto;padding:4px}
+.mpop.open{display:block}
+.mpop button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;border-radius:8px;white-space:nowrap}
+.mpop button.on{font-weight:700;background:var(--chip)}
 .nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .nav button,.ibtn{background:var(--surface);border:1px solid var(--ring);border-radius:8px;padding:6px 10px;min-height:34px}
 .nav .m{min-width:110px;text-align:center;font-weight:600}
@@ -125,10 +137,9 @@ table.hab td:first-child,table.hab th:first-child{text-align:left;padding-right:
 <div class="wrap">
  <header class="top">
   <h1>JK Archive</h1>
-  <button class="plain" data-act="settings">⚙ 설정</button>
+  <div class="hr"><div class="mwrap" id="nav"></div><button class="plain" id="gear" data-act="settings" aria-label="설정">⚙</button></div>
  </header>
  <div class="status" id="status"></div>
- <div class="monthbar" id="nav"></div>
  <div class="tabs" id="tabs"></div>
  <div class="cols">
   <section class="sec" id="sec-money"></section>
@@ -136,7 +147,7 @@ table.hab td:first-child,table.hab th:first-child{text-align:left;padding-right:
   <section class="sec" id="sec-other"></section>
  </div>
 </div>
-<button class="fab" data-act="add">지출</button>
+<button class="fab" data-act="add">+지출</button>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <div id="login"><div class="box"><h2>JK Archive</h2><p class="sub">내 데이터는 내 Google 계정으로만 열립니다.</p><button class="btn pri" data-act="signin" style="width:100%">Google로 로그인</button><div class="hint" id="login-msg"></div></div></div>
 <input type="file" id="csv" accept=".csv,text/csv" hidden>
@@ -283,18 +294,16 @@ function barChart(items,W,opt){
 const secW=id=>Math.max(240,($(id).clientWidth||340)-30);
 
 /* ---------- header ---------- */
-let navSig='';
-const ymStr=(y,m)=>y+'-'+pad(m);
+let navSig='',mOpen=false;
+function applyMOpen(){const pop=$('#mpop'),b=$('#mbtn');if(pop)pop.classList.toggle('open',mOpen);if(b)b.setAttribute('aria-expanded',mOpen?'true':'false')}
 function renderHead(){
- const now=new Date(),cur=ymOf(now);
- let lo=ymOf(new Date(now.getFullYear(),now.getMonth()-11,1));
- S.tx.concat(S.runs).forEach(x=>{if(x.date&&x.date.slice(0,7)<lo)lo=x.date.slice(0,7)});
- if(S.ym<lo)lo=S.ym;
- const hi=S.ym>cur?S.ym:cur,opts=[];
- for(let y=+lo.slice(0,4),m=+lo.slice(5,7);ymStr(y,m)<=hi;){opts.push(ymStr(y,m));m++;if(m>12){m=1;y++}}
- opts.reverse();
- const sig=S.ym+'|'+opts.join(',');
- if(sig!==navSig){navSig=sig;$('#nav').innerHTML='<select id="ym-sel" aria-label="월 선택">'+opts.map(v=>'<option value="'+v+'"'+(v===S.ym?' selected':'')+'>'+v.slice(0,4)+'년 '+(+v.slice(5,7))+'월</option>').join('')+'</select>'}
+ const cur=todayStr().slice(0,7),set=new Set([cur,S.ym]);
+ S.tx.concat(S.runs).forEach(x=>{if(x.date&&x.date.length>=7)set.add(x.date.slice(0,7))});
+ const opts=Array.from(set).sort().reverse(),sig=S.ym+'|'+opts.join(',');
+ if(sig!==navSig){navSig=sig;
+  $('#nav').innerHTML='<button class="plain mbtn" id="mbtn" data-act="mtoggle" aria-haspopup="listbox" aria-expanded="false" aria-label="월 선택">'+(+S.ym.slice(5,7))+'월 <small>▾</small></button><div class="mpop" id="mpop" role="listbox">'+opts.map(v=>'<button role="option" class="'+(v===S.ym?'on':'')+'" data-act="mpick" data-v="'+v+'">'+v.slice(2,4)+'년 '+(+v.slice(5,7))+'월</button>').join('')+'</div>';
+  applyMOpen();
+ }
  const T=[['money','가계부'],['body','운동·체중'],['other','일상']];
  $('#tabs').innerHTML=T.map(t=>'<button class="'+(S.tab===t[0]?'on':'')+'" data-act="tab" data-v="'+t[0]+'">'+t[1]+'</button>').join('');
  ['money','body','other'].forEach(k=>$('#sec-'+k).classList.toggle('active',S.tab===k));
@@ -718,10 +727,13 @@ async function importCSV(file){
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
+ if(mOpen&&!e.target.closest('#nav')){mOpen=false;applyMOpen()}
  const b=e.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act,v=b.dataset.v;
  switch(a){
   case 'tab':S.tab=v;renderAll();break;
+  case 'mtoggle':mOpen=!mOpen;applyMOpen();break;
+  case 'mpick':mOpen=false;S.ym=v;S.more=40;renderAll();break;
   case 'prev':case 'next':{const p=S.ym.split('-').map(Number);S.ym=ymOf(new Date(p[0],p[1]-1+(a==='next'?1:-1),1));S.more=40;renderAll();break}
   case 'thisMonth':S.ym=todayStr().slice(0,7);renderAll();break;
   case 'add':txSheet();break;
@@ -776,6 +788,7 @@ document.addEventListener('click',e=>{
 });
 ov.addEventListener('click',e=>{if(e.target===ov)closeSheet()});
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&mOpen){mOpen=false;applyMOpen()}
  if(e.key==='Escape'&&ov.classList.contains('open'))closeSheet();
  if(e.key==='Enter'&&e.target.tagName==='INPUT'){
   if(F&&F.kind==='tx'&&e.target.type!=='date'){e.preventDefault();saveTx(false)}
@@ -793,7 +806,6 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
  const t=e.target;
  if(F&&F.kind==='tx'&&t.id==='f-date')F.date=t.value;
- if(t.id==='ym-sel'){S.ym=t.value;S.more=40;renderAll()}
  if(t.id==='csv'&&t.files&&t.files[0])importCSV(t.files[0]);
  if(t.dataset&&t.dataset.hname){const hb=S.habits.find(h=>h.id===t.dataset.hname),nm=t.value.trim();
   if(hb&&nm&&nm!==hb.name)put('habits',hb.id,Object.assign({},hb,{name:nm}));else if(hb&&!nm)t.value=hb.name}
