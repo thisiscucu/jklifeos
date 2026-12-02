@@ -99,6 +99,9 @@ svg text{fill:var(--ink2);font-size:11px;font-family:inherit}
 .ov.open{display:flex}
 .sheet{background:var(--surface);width:100%;max-width:520px;max-height:92vh;max-height:calc(100dvh - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:18px 18px 0 0;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
 .sheet.wide{max-width:780px}
+.en-s{font-size:16px;font-weight:700;line-height:1.4}
+.en-w{margin-top:10px;font-size:13px;color:var(--ink2)}
+.en-w b{color:var(--ink)}
 .ov.center{align-items:center}
 .ov.center .sheet{width:clamp(320px,70vw,720px);max-width:92vw;height:70vh;height:70dvh;max-height:70dvh;border-radius:18px;padding-bottom:16px}
 @media (min-width:700px){.ov{align-items:center}.sheet{border-radius:18px}}
@@ -203,7 +206,7 @@ const METHODS=['신용카드','체크카드','현금'];
 const MCOL=['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)'];
 const EXP=['식비','카페·간식','교통','생활·주거','의류','사치품','선물','축의금','조의금','운동·러닝','문화·여가','의료·건강','기타'];
 const isExp=x=>x.type!=='sale'&&x.type!=='inc';
-const DEF={budget:0,runGoal:100,heightCm:0,startKg:0,goalKg:0,goalDate:'',chName:'절약 챌린지',chStart:'2026-12-07',chEnd:'2027-01-31',chCats:['의류','사치품']};
+const DEF={budget:0,runGoal:100,heightCm:0,startKg:0,goalKg:0,goalDate:'',chOn:true,chName:'절약 챌린지',chStart:'2026-12-07',chEnd:'2027-01-31',chCats:['의류','사치품']};
 const COLLS=['tx','runs','weights','ddays','habits','hlog','meta'];
 const HAB_SUG=['스트레칭','영어 공부','독서','물 2L'];
 
@@ -480,6 +483,80 @@ function ddInfo(x,td){
 }
 const ddLabel=n=>n===0?'D-DAY':n>0?'D-'+n:'D+'+(-n);
 function isDone(date,hid){const l=S.hlog[date];return !!(l&&l.done&&l.done[hid])}
+const ENG=[
+["I've been meaning to ask you about your weekend plans.","주말 계획이 어떻게 되는지 계속 물어보고 싶었어요.","meaning to","~하려던 참이었다 (계속 하려고 했지만 못 했을 때)"],
+["It slipped my mind, but I'll get back to you today.","깜빡했는데, 오늘 중으로 다시 연락드릴게요.","slip one's mind","(어떤 일을) 깜빡 잊다"],
+["I'm swamped at work these days.","요즘 일이 너무 밀려서 정신이 없어요.","swamped","일에 파묻힌, 몹시 바쁜"],
+["Let's catch up over coffee sometime this week.","이번 주에 커피 마시면서 근황 얘기 나눠요.","catch up","밀린 소식을 주고받다"],
+["I'm trying to cut back on sugar.","설탕 섭취를 줄이려고 노력 중이에요.","cut back on","~을 줄이다"],
+["That sounds like a great idea. Count me in!","좋은 생각이네요. 저도 낄게요!","count me in","나도 포함시켜 줘, 나도 할래"],
+["I'm not sure I follow. Could you explain that again?","잘 이해가 안 돼요. 다시 설명해 주실래요?","follow","(말을) 이해하며 따라가다"],
+["I ran a half marathon last weekend, and my legs are still sore.","지난 주말에 하프 마라톤을 뛰었는데 아직도 다리가 아파요.","sore","(근육이) 뻐근하고 아픈"],
+["I'm thinking of picking up a new hobby.","새로운 취미를 시작해 볼까 생각 중이에요.","pick up","(취미·습관을) 새로 시작하다, 익히다"],
+["To be honest, I'm not a big fan of crowded places.","솔직히 사람 많은 곳은 별로 좋아하지 않아요.","not a big fan of","~을 별로 좋아하지 않는"],
+["I'm on a tight budget this month.","이번 달은 예산이 빠듯해요.","tight","(돈·시간이) 빠듯한, 여유 없는"],
+["It's been a while since we last talked.","우리가 마지막으로 얘기한 지 꽤 됐네요.","It's been a while","오랜만이다"],
+["I'm looking forward to the long weekend.","긴 주말이 정말 기대돼요.","look forward to","~을 기대하며 기다리다"],
+["I usually wake up early to squeeze in a workout.","운동할 시간을 내려고 보통 일찍 일어나요.","squeeze in","(바쁜 중에) 시간을 쪼개 끼워 넣다"],
+["I can't make it tonight because something came up.","갑자기 일이 생겨서 오늘 밤엔 못 가요.","come up","(일이) 갑자기 생기다"],
+["Could you give me a heads-up before the meeting?","회의 전에 미리 알려 주실 수 있어요?","heads-up","미리 해 주는 알림, 귀띔"],
+["I'm trying to stay on top of my schedule.","일정을 놓치지 않고 잘 관리하려고 노력 중이에요.","stay on top of","~을 잘 파악하고 관리하다"],
+["That was a close call, but everything worked out.","아슬아슬했지만 결국 다 잘 풀렸어요.","close call","간신히 위기를 모면한 상황"],
+["I'm a bit under the weather today.","오늘은 몸이 좀 안 좋아요.","under the weather","몸이 좀 안 좋은"],
+["Let me double-check and get back to you.","다시 확인해 보고 연락드릴게요.","double-check","재확인하다"],
+["I'm in the middle of something. Can I call you back?","지금 한창 하는 일이 있어서요. 다시 전화해도 될까요?","call back","다시 전화하다"],
+["I've been getting into trail running lately.","요즘 트레일 러닝에 푹 빠져 있어요.","get into","~에 관심이 생기다, 빠지다"],
+["It took me a while to get used to the new routine.","새로운 루틴에 적응하는 데 시간이 좀 걸렸어요.","get used to","~에 익숙해지다"],
+["I'd rather stay home than go out in this weather.","이런 날씨에 나가느니 집에 있는 게 낫겠어요.","would rather","차라리 ~하는 편이 낫다"],
+["Do you mind if I open the window?","창문 좀 열어도 괜찮을까요?","Do you mind if","~해도 괜찮겠습니까 (정중한 허락 요청)"],
+["I'm saving up for a trip to Europe.","유럽 여행을 가려고 돈을 모으고 있어요.","save up","(돈을) 모으다"],
+["Things have been going pretty smoothly lately.","요즘은 모든 게 꽤 순조롭게 돌아가고 있어요.","smoothly","순조롭게, 막힘없이"],
+["I'm trying to make the most of my free time.","여가 시간을 최대한 알차게 보내려고 해요.","make the most of","~을 최대한 활용하다"],
+["He always keeps his promises, so you can count on him.","그는 약속을 항상 지키니까 믿고 맡길 수 있어요.","count on","~을 믿고 의지하다"],
+["I'm not used to speaking in front of a lot of people.","많은 사람 앞에서 말하는 데 익숙하지 않아요.","be used to","~에 익숙하다"],
+["Let's wrap up the meeting in ten minutes.","10분 뒤에 회의를 마무리하죠.","wrap up","(일·회의를) 마무리하다"],
+["I came across an interesting article this morning.","오늘 아침에 흥미로운 기사를 우연히 발견했어요.","come across","우연히 마주치다, 발견하다"],
+["I'm getting the hang of it little by little.","조금씩 요령이 생기고 있어요.","get the hang of","~의 요령을 터득하다"],
+["It's not a big deal. Don't worry about it.","별일 아니에요. 걱정하지 마세요.","big deal","대단한 일, 큰 문제"],
+["I'm running late, so please start without me.","제가 좀 늦을 것 같으니 먼저 시작하세요.","run late","(예정보다) 늦어지다"],
+["I can't believe how fast this year has flown by.","올해가 이렇게 빨리 지나갔다니 믿기지 않아요.","fly by","(시간이) 쏜살같이 지나가다"],
+["I'd like to take a day off next Friday.","다음 주 금요일에 하루 쉬고 싶어요.","take a day off","하루 휴가를 내다"],
+["I'm trying to build a habit of reading every night.","매일 밤 책 읽는 습관을 만들려고 해요.","build a habit","습관을 들이다"],
+["That really made my day!","그 덕분에 오늘 하루가 정말 좋아졌어요!","make one's day","(누군가의) 하루를 기분 좋게 만들다"],
+["I'm feeling a bit overwhelmed with everything going on.","여러 일이 한꺼번에 벌어져서 좀 벅차게 느껴져요.","overwhelmed","압도당한, 감당이 안 될 만큼 벅찬"],
+["Let's play it by ear and decide when we get there.","상황 봐서 가서 정하죠.","play it by ear","그때그때 상황 봐서 하다"],
+["I'm not in the mood for spicy food today.","오늘은 매운 음식이 당기지 않아요.","in the mood for","~할 기분이 나는"],
+["Could you walk me through the process step by step?","그 과정을 단계별로 차근차근 설명해 주실래요?","walk through","(절차를) 차근차근 설명해 주다"],
+["I'll keep my fingers crossed for you.","잘되기를 바랄게요.","keep one's fingers crossed","행운을 빌다"],
+["I'm trying to get back on track after the holidays.","연휴 끝나고 다시 원래 페이스를 되찾으려고 노력 중이에요.","on track","계획대로 잘 진행되는"],
+["It depends on the weather, but I'm planning to run tomorrow.","날씨에 달렸지만 내일 뛸 계획이에요.","It depends on","~에 달려 있다"],
+["I'm fed up with this traffic.","이 교통체증에 진절머리가 나요.","fed up with","~에 질린, 신물이 난"],
+["We should touch base again next week.","다음 주에 다시 연락해서 상황을 공유해요.","touch base","간단히 연락해서 상황을 나누다"],
+["I tend to overthink small things.","저는 사소한 일을 지나치게 생각하는 경향이 있어요.","tend to","~하는 경향이 있다"],
+["Honestly, I'm still getting over a cold.","솔직히 아직 감기에서 회복하는 중이에요.","get over","(병·충격에서) 회복하다"],
+["I'd appreciate it if you could send me the details.","자세한 내용을 보내 주시면 감사하겠습니다.","I'd appreciate it if","~해 주시면 감사하겠습니다"],
+["I ended up staying home all weekend.","결국 주말 내내 집에 있었어요.","end up","결국 ~하게 되다"],
+["I'm really into running these days.","요즘 러닝에 푹 빠져 있어요.","into","~에 푹 빠진, 관심이 많은"],
+["Let me think it over and let you know tomorrow.","생각해 보고 내일 알려 드릴게요.","think over","곰곰이 생각해 보다"],
+["I'm trying to cut down on eating out.","외식을 줄이려고 하고 있어요.","eat out","외식하다"],
+["I'm so relieved that the project is finally over.","프로젝트가 드디어 끝나서 정말 안심이에요.","relieved","안도한, 마음이 놓이는"],
+["It was a pleasant surprise to see you here.","여기서 만나서 반갑고 놀랐어요.","pleasant surprise","기분 좋은 뜻밖의 일"],
+["I'm supposed to meet a friend at seven.","7시에 친구를 만나기로 되어 있어요.","be supposed to","~하기로 되어 있다"],
+["I had a rough day, but talking to you helps.","힘든 하루였는데 대화하니까 좀 나아져요.","rough","힘든, 순탄치 않은"],
+["Would you mind speaking a little more slowly?","조금만 천천히 말씀해 주시겠어요?","Would you mind -ing","~해 주시겠습니까 (정중한 부탁)"],
+["I'm in charge of the monthly report this time.","이번에는 제가 월간 보고서를 맡고 있어요.","in charge of","~을 담당하는"],
+["I'll do my best to make it on time.","시간 맞춰 가도록 최선을 다할게요.","make it","(제시간에) 도착하다, 해내다"],
+["I'm getting used to waking up at five.","5시에 일어나는 데 점점 익숙해지고 있어요.","get used to","~에 익숙해지다"],
+["We're all on the same page now.","이제 우리 모두 같은 생각이에요.","on the same page","의견이나 이해가 일치하는"],
+["It's worth a try, don't you think?","한번 해 볼 만하지 않아요?","worth a try","시도해 볼 가치가 있는"],
+["I really appreciate you taking the time to talk with me.","시간 내서 이야기해 주셔서 정말 감사해요.","take the time","(바쁜 중에) 시간을 내다"]
+];
+function todayEnglish(){
+ const n=ENG.length,idx=ENG.map((_,i)=>i);let a=7;const rnd=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ for(let i=n-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const x=idx[i];idx[i]=idx[j];idx[j]=x}
+ const p=todayStr().split('-').map(Number),day=Math.floor(Date.UTC(p[0],p[1]-1,p[2])/864e5),e=ENG[idx[day%n]];
+ return '<div class="card"><h3>오늘 영어</h3><div class="en-s">'+esc(e[0])+'</div><div class="sub" style="margin-top:4px">'+esc(e[1])+'</div><div class="en-w"><b>'+esc(e[2])+'</b> · '+esc(e[3])+'</div></div>';
+}
 function renderOther(){
  const el=$('#sec-other'),c=cfg(),td=todayStr();
  let h='';
@@ -490,6 +567,9 @@ function renderOther(){
  if(!dd.length)h+='<div class="empty">대회, 시험, 기념일을 등록해 보세요.</div>';
  up.concat(pa).forEach(x=>{h+='<button class="dd" data-act="dd-edit" data-id="'+esc(x.id)+'"><span>'+esc(x.name)+(x.repeat?' 🔁':'')+'<span class="sub"> '+mdw(x.d)+(x.note?' · '+esc(x.note):'')+'</span></span><b class="'+(x.n===0?'good':'')+'">'+ddLabel(x.n)+'</b></button>'});
  h+='</div>';
+ const engHtml=todayEnglish();
+ h+=engHtml;
+ const chIdx=h.length;
  // challenge
  const cs=c.chStart,ce=c.chEnd,total=dayDiff(cs,ce)+1;
  const ctx=S.tx.filter(x=>isExp(x)&&x.date>=cs&&x.date<=ce),bad=ctx.filter(x=>c.chCats.indexOf(x.cat)>=0),badS=sum(bad);
@@ -498,6 +578,7 @@ function renderOther(){
   +'<div style="margin-top:8px" class="'+(badS>0?'crit':'good')+'">'+(badS>0?'⚠ 제한 항목 지출 '+won(badS):'✓ 제한 항목 지출 없음')+'</div><div class="sub">챌린지 기간 전체 지출 '+won(sum(ctx))+'</div>';
  bad.slice(0,3).forEach(x=>{h+='<div class="sub">· '+mdw(x.date)+' '+esc(x.cat)+' '+won(x.amount)+'</div>'});
  h+='</div>';
+ if(c.chOn===false)h=h.slice(0,chIdx);
  // habits
  const wm=weekStart(td),days=[];for(let i=0;i<7;i++)days.push(addDays(wm,i));
  h+='<div class="card hcard" data-act="hab-year" title="눌러서 연간 기록 보기"><h3>습관 체크 <span><button class="btn sm" data-act="hab-year">연간 보기</button> <button class="btn sm" data-act="hab-manage">관리</button></span></h3>';
@@ -647,6 +728,7 @@ function renderSheet(){
   +'<label for="s-b">월 예산 (원, 0이면 숨김)</label><input id="s-b" type="text" inputmode="numeric" data-fmt="1" autocomplete="off" value="'+esc(fmtAmt(c.budget))+'">'
   +'<label for="s-g">월 러닝 목표 (km)</label><input id="s-g" type="text" inputmode="numeric" data-fmt="1" autocomplete="off" value="'+esc(fmtAmt(c.runGoal))+'">'
   +'<label>체중 관리</label><div class="in2" style="margin-top:0"><div><label for="s-h">키 (cm)</label><input id="s-h" type="number" inputmode="decimal" value="'+esc(c.heightCm||'')+'"></div><div><label for="s-sk">시작 체중 (kg, 비우면 첫 기록)</label><input id="s-sk" type="number" step="0.1" inputmode="decimal" value="'+esc(c.startKg||'')+'"></div><div><label for="s-gk">목표 체중 (kg)</label><input id="s-gk" type="number" step="0.1" inputmode="decimal" value="'+esc(c.goalKg||'')+'"></div><div><label for="s-gd">목표 날짜</label><input id="s-gd" type="date" value="'+esc(c.goalDate||'')+'"></div></div>'
+  +'<label>절약 챌린지</label><div class="seg3" style="grid-template-columns:repeat(2,1fr)" id="ch-seg"><button class="chip '+(c.chOn!==false?'on':'')+'" data-act="chon" data-v="1">켜기</button><button class="chip '+(c.chOn===false?'on':'')+'" data-act="chon" data-v="0">끄기</button></div>'
   +'<label for="s-cn">챌린지 이름</label><input id="s-cn" type="text" value="'+esc(c.chName)+'">'
   +'<label>챌린지 기간</label><div class="chips"><input id="s-cs" type="date" value="'+esc(c.chStart)+'" style="width:auto"><input id="s-ce" type="date" value="'+esc(c.chEnd)+'" style="width:auto"></div>'
   +'<label>챌린지 제한 카테고리</label><div class="chips">'+EXP.map(v=>'<button class="chip '+(c.chCats.indexOf(v)>=0?'on':'')+'" data-act="chcat" data-v="'+esc(v)+'">'+esc(v)+'</button>').join('')+'</div>'
@@ -733,7 +815,7 @@ async function saveCfg(){
  if(!cs||!ce||ce<cs){hint('챌린지 기간을 확인하세요');return}
  const data={budget:Math.max(0,parseInt($('#s-b').value.replace(/,/g,''),10)||0),runGoal:Math.max(0,parseInt($('#s-g').value.replace(/,/g,''),10)||0),
   heightCm:parseFloat($('#s-h').value)||0,startKg:parseFloat($('#s-sk').value)||0,goalKg:parseFloat($('#s-gk').value)||0,goalDate:$('#s-gd').value||'',
-  chName:$('#s-cn').value.trim()||'챌린지',chStart:cs,chEnd:ce,chCats:c.chCats};
+  chOn:c.chOn!==false,chName:$('#s-cn').value.trim()||'챌린지',chStart:cs,chEnd:ce,chCats:c.chCats};
  if(await put('meta','cfg',data)){toast('설정 저장됨');closeSheet();renderAll()}
 }
 async function backup(){
@@ -811,6 +893,7 @@ document.addEventListener('click',e=>{
   case 'edit-run':runSheet(b.dataset.id);break;
   case 'saverun':saveRun();break;
     case 'settings':settingsSheet();break;
+  case 'chon':if(F&&F.c){F.c.chOn=v==='1';document.querySelectorAll('#ch-seg .chip').forEach(x=>x.classList.toggle('on',x.dataset.v===v))}break;
   case 'chcat':if(F&&F.c){const i=F.c.chCats.indexOf(v);if(i>=0)F.c.chCats.splice(i,1);else F.c.chCats.push(v);b.classList.toggle('on')}break;
   case 'savecfg':saveCfg();break;
   case 'backup':backup();break;
