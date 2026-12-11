@@ -99,6 +99,8 @@ svg text{fill:var(--ink2);font-size:11px;font-family:inherit}
 .ov.open{display:flex}
 .sheet{background:var(--surface);width:100%;max-width:520px;max-height:92vh;max-height:calc(100dvh - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:18px 18px 0 0;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
 .sheet.wide{max-width:780px}
+.gs{position:absolute;top:12px;right:14px;white-space:nowrap;padding:3px 8px;min-width:0}
+.gs[disabled]{opacity:.55}
 .rt-h{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .rt-h b{font-size:13px;color:var(--ink2)}
 .rt-v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -212,7 +214,7 @@ const clean=o=>JSON.parse(JSON.stringify(o));
 
 const METHODS=['신용카드','체크카드','현금'];
 const MCOL=['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)'];
-const EXP=['식비','카페·간식','교통','생활·주거','의류','사치품','선물','축의금','조의금','운동·러닝','문화·여가','의료·건강','기타'];
+const EXP=['외식','식료품','카페·간식','교통','생활·주거','의류','사치품','선물','경조사비','운동·러닝','문화·여가','의료·건강','기타'];
 const isExp=x=>x.type!=='sale'&&x.type!=='inc';
 const DEF={budget:0,runGoal:100,heightCm:0,startKg:0,goalKg:0,goalDate:'',chOn:true,chName:'절약 챌린지',chStart:'2026-12-07',chEnd:'2027-01-31',chCats:['의류','사치품']};
 const COLLS=['tx','runs','weights','ddays','habits','hlog','meta'];
@@ -267,7 +269,7 @@ function del(c,id){
  return Promise.resolve(store.del(c,id)).then(()=>true).catch(e=>{toast('삭제 실패: '+((e&&e.code)||'오류'));return false});
 }
 function apply(c,rows){
- if(c==='tx')S.tx=rows;
+ if(c==='tx')S.tx=rows.map(x=>(x.cat==='축의금'||x.cat==='조의금')?Object.assign({},x,{cat:'경조사비'}):x);
  else if(c==='runs')S.runs=rows;
  else if(c==='weights')S.weights=rows;
  else if(c==='ddays')S.ddays=rows;
@@ -463,7 +465,7 @@ function renderBody(){
  // running
  const mr=S.runs.filter(r=>r.date&&r.date.startsWith(ym));
  const km=mr.reduce((s,r)=>s+(+r.km||0),0),sec=mr.reduce((s,r)=>s+(+r.sec||0),0);
- h+='<div class="card"><div class="kpis">'
+ h+='<div class="card" style="position:relative"><button class="btn sm pri gs" data-act="gsync">갱신</button><div class="kpis">'
   +'<div class="kpi"><div class="l">이달 거리</div><div class="v">'+km.toFixed(1)+'<span class="sub"> km</span></div></div>'
   +'<div class="kpi"><div class="l">횟수</div><div class="v sm">'+mr.length+'회</div></div>'
   +'<div class="kpi"><div class="l">평균 페이스</div><div class="v sm">'+(km>0?fmtPace(sec/km):'-')+'</div></div></div>';
@@ -498,7 +500,7 @@ function ddInfo(x,td){
  if(x.repeat&&x.date){const p=x.date.split('-'),y=+td.slice(0,4);let cnd=y+'-'+p[1]+'-'+p[2];if(cnd<td)cnd=(y+1)+'-'+p[1]+'-'+p[2];d=cnd}
  return{d:d,n:dayDiff(td,d)};
 }
-const ddLabel=n=>n===0?'D-DAY':n>0?'D-'+n:'D+'+(-n);
+const ddLabel=n=>n===0?'D-DAY':n>0?'D-'+n:'D+'+(1-n);
 function isDone(date,hid){const l=S.hlog[date];return !!(l&&l.done&&l.done[hid])}
 const ENG=[
 ["I've been meaning to ask you about your weekend plans.","주말 계획이 어떻게 되는지 계속 물어보고 싶었어요.","meaning to","~하려던 참이었다 (계속 하려고 했지만 못 했을 때)"],
@@ -745,6 +747,7 @@ function renderSheet(){
   +'<label for="s-b">월 예산 (원, 0이면 숨김)</label><input id="s-b" type="text" inputmode="numeric" data-fmt="1" autocomplete="off" value="'+esc(fmtAmt(c.budget))+'">'
   +'<label for="s-g">월 러닝 목표 (km)</label><input id="s-g" type="text" inputmode="numeric" data-fmt="1" autocomplete="off" value="'+esc(fmtAmt(c.runGoal))+'">'
   +'<label>체중 관리</label><div class="in2" style="margin-top:0"><div><label for="s-h">키 (cm)</label><input id="s-h" type="number" inputmode="decimal" value="'+esc(c.heightCm||'')+'"></div><div><label for="s-sk">시작 체중 (kg, 비우면 첫 기록)</label><input id="s-sk" type="number" step="0.1" inputmode="decimal" value="'+esc(c.startKg||'')+'"></div><div><label for="s-gk">목표 체중 (kg)</label><input id="s-gk" type="number" step="0.1" inputmode="decimal" value="'+esc(c.goalKg||'')+'"></div><div><label for="s-gd">목표 날짜</label><input id="s-gd" type="date" value="'+esc(c.goalDate||'')+'"></div></div>'
+  +'<label for="s-gh">Garmin 갱신용 GitHub 토큰 (이 기기에만 저장)</label><input id="s-gh" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" value="'+(ghTok()?'••••••••':'')+'">'
   +'<label>절약 챌린지</label><div class="seg3" style="grid-template-columns:repeat(2,1fr)" id="ch-seg"><button class="chip '+(c.chOn!==false?'on':'')+'" data-act="chon" data-v="1">켜기</button><button class="chip '+(c.chOn===false?'on':'')+'" data-act="chon" data-v="0">끄기</button></div>'
   +'<label for="s-cn">챌린지 이름</label><input id="s-cn" type="text" value="'+esc(c.chName)+'">'
   +'<label>챌린지 기간</label><div class="chips"><input id="s-cs" type="date" value="'+esc(c.chStart)+'" style="width:auto"><input id="s-ce" type="date" value="'+esc(c.chEnd)+'" style="width:auto"></div>'
@@ -827,12 +830,29 @@ async function toggleHabit(date,hid){
  await put('hlog',date,{date:date,done:done});
 }
 function settingsSheet(){F={kind:'settings',c:Object.assign({},cfg(),{chCats:cfg().chCats.slice()})};renderSheet();openSheet()}
+const GH_KEY='jk-gh';
+function ghTok(){try{return localStorage.getItem(GH_KEY)||''}catch(e){return ''}}
+async function gSync(btn){
+ const tok=ghTok();
+ if(!tok){toast('설정에서 GitHub 토큰을 먼저 등록해 주세요');return}
+ const owner=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'thisiscucu',repo=location.hostname.endsWith('.github.io')&&location.pathname.split('/')[1]||'jklifeos';
+ btn.disabled=true;btn.textContent='요청 중';
+ try{
+  const r=await fetch('https://api.github.com/repos/'+owner+'/'+repo+'/actions/workflows/garmin-sync.yml/dispatches',{method:'POST',headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},body:JSON.stringify({ref:'main'})});
+  if(r.status===204){toast('갱신을 요청했어요 · 1~2분 뒤 반영됩니다');btn.textContent='요청됨'}
+  else if(r.status===401||r.status===403){toast('토큰이 만료됐거나 권한이 없습니다');btn.textContent='갱신'}
+  else if(r.status===404){toast('워크플로를 찾지 못했습니다 (파일/토큰 권한 확인)');btn.textContent='갱신'}
+  else{toast('갱신 요청 실패 ('+r.status+')');btn.textContent='갱신'}
+ }catch(e){toast('네트워크 오류로 요청하지 못했습니다');btn.textContent='갱신'}
+ setTimeout(()=>{btn.disabled=false;btn.textContent='갱신'},30000);
+}
 async function saveCfg(){
  const c=F.c,cs=$('#s-cs').value,ce=$('#s-ce').value;
  if(!cs||!ce||ce<cs){hint('챌린지 기간을 확인하세요');return}
  const data={budget:Math.max(0,parseInt($('#s-b').value.replace(/,/g,''),10)||0),runGoal:Math.max(0,parseInt($('#s-g').value.replace(/,/g,''),10)||0),
   heightCm:parseFloat($('#s-h').value)||0,startKg:parseFloat($('#s-sk').value)||0,goalKg:parseFloat($('#s-gk').value)||0,goalDate:$('#s-gd').value||'',
   chOn:c.chOn!==false,chName:$('#s-cn').value.trim()||'챌린지',chStart:cs,chEnd:ce,chCats:c.chCats};
+ {const gv=($('#s-gh').value||'').trim();if(gv!=='••••••••'){try{if(gv)localStorage.setItem(GH_KEY,gv);else localStorage.removeItem(GH_KEY)}catch(e){}}}
  if(await put('meta','cfg',data)){toast('설정 저장됨');closeSheet();renderAll()}
 }
 async function backup(){
@@ -913,6 +933,7 @@ document.addEventListener('click',e=>{
   case 'chon':if(F&&F.c){F.c.chOn=v==='1';document.querySelectorAll('#ch-seg .chip').forEach(x=>x.classList.toggle('on',x.dataset.v===v))}break;
   case 'chcat':if(F&&F.c){const i=F.c.chCats.indexOf(v);if(i>=0)F.c.chCats.splice(i,1);else F.c.chCats.push(v);b.classList.toggle('on')}break;
   case 'savecfg':saveCfg();break;
+  case 'gsync':gSync(b);break;
   case 'backup':backup();break;
   case 'signin':signIn();break;
   case 'signout':if(FB){closeSheet();FB.auth.signOut(FB.authI)}break;
