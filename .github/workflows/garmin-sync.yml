@@ -1,0 +1,28 @@
+name: Garmin sync
+
+on:
+  workflow_dispatch:        # 대시보드의 [갱신] 버튼이 이 항목을 호출합니다
+  schedule:
+    - cron: '37 14 * * *'   # 매일 한국시간 23:37 (UTC 14:37)
+
+concurrency:
+  group: garmin-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install firebase-admin
+        run: npm install --no-save firebase-admin@12
+      - name: Sync
+        run: node sync/garmin-sync.mjs
+        env:
+          GARMIN_API_KEY: ${{ secrets.GARMIN_API_KEY }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_UID: ${{ secrets.FIREBASE_UID }}
