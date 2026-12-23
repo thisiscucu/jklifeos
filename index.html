@@ -113,6 +113,18 @@ svg text{fill:var(--ink2);font-size:11px;font-family:inherit}
 .en-w{margin-top:10px;font-size:13px;color:var(--ink2)}
 .en-w b{color:var(--ink)}
 .ov.center{align-items:center}
+.ov.center.fit .sheet{width:min(92vw,720px);max-width:92vw;height:auto;max-height:86dvh}
+.lk{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.kpis.k4 .l{font-size:11px;white-space:nowrap}
+.kpis.k4 .v.sm{font-size:16px;white-space:nowrap}
+.hm{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:16px 14px;overflow:visible}
+.mc b{display:block;font-size:12px;margin-bottom:4px}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.mg i{font-style:normal;font-size:8px;text-align:center;color:var(--ink2);line-height:12px}
+.mg u{text-decoration:none;display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:4px;font-size:9px;line-height:1;color:var(--ink2);background:var(--chip);font-variant-numeric:tabular-nums}
+.mg u.f{background:transparent;box-shadow:inset 0 0 0 1px var(--grid)}
+.mg u.hi{color:var(--on-accent)}
 .ov.center .sheet{width:clamp(320px,70vw,720px);max-width:92vw;height:70vh;height:70dvh;max-height:70dvh;border-radius:18px;padding-bottom:16px}
 @media (min-width:700px){.ov{align-items:center}.sheet{border-radius:18px}}
 .sh-head{display:flex;justify-content:space-between;align-items:center;margin:0 -16px 10px;padding:14px 16px 10px;font-size:16px;position:sticky;top:0;z-index:2;background:var(--surface)}
@@ -159,7 +171,7 @@ table.hab td:first-child,table.hab th:first-child{text-align:left;padding-right:
 .dd{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border:0;border-top:1px solid var(--grid);width:100%;background:none;text-align:left;cursor:pointer}
 .dd:first-of-type{border-top:0}
 .dd b{font-variant-numeric:tabular-nums;white-space:nowrap}
-.hm{overflow-x:auto;padding-bottom:6px}
+
 .mrow{display:grid;grid-template-columns:1fr auto auto auto auto;gap:6px;align-items:center;margin-top:8px}
 .mrow input{min-height:38px}
 #login{position:fixed;inset:0;background:var(--bg);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
@@ -315,7 +327,7 @@ function barChart(items,W,opt){
  opt=opt||{};const H=opt.h||140,top=14,bot=18,n=items.length,gid='ag'+(++gradN);
  const max=Math.max.apply(null,items.map(i=>i.v).concat([1]));
  const slot=W/n,ph=H-top-bot,base=top+ph;
- const P=items.map((it,i)=>[i*slot+slot/2,base-ph*it.v/max]);
+ const P0=items.map((it,i)=>[i*slot+slot/2,base-ph*it.v/max]),P=P0.filter((q,i)=>!items[i].nil);
  let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+esc(opt.label||'차트')+'">';
  s+='<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style="stop-color:var(--accent);stop-opacity:.45"/><stop offset="100%" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>';
  [0,0.5,1].forEach(f=>{const y=top+ph-ph*f;s+='<line x1="0" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="'+(f===0?'var(--base)':'var(--grid)')+'"/>'});
@@ -331,11 +343,11 @@ function barChart(items,W,opt){
   const L=P[P.length-1];
   s+='<path d="'+d+'L'+L[0].toFixed(1)+','+base+'L'+P[0][0].toFixed(1)+','+base+'Z" fill="url(#'+gid+')"/>';
   s+='<path d="'+d+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
-  items.forEach((it,i)=>{if(it.hi&&it.v>0)s+='<circle cx="'+P[i][0].toFixed(1)+'" cy="'+P[i][1].toFixed(1)+'" r="4" fill="var(--accent)" stroke="var(--surface,#fff)" stroke-width="2"/>'});
+  items.forEach((it,i)=>{if(it.hi&&it.v>0)s+='<circle cx="'+P0[i][0].toFixed(1)+'" cy="'+P0[i][1].toFixed(1)+'" r="4" fill="var(--accent)" stroke="var(--surface,#fff)" stroke-width="2"/>'});
  }
  items.forEach((it,i)=>{
   s+='<rect x="'+(i*slot)+'" y="0" width="'+slot+'" height="'+(H-bot)+'" fill="transparent" data-tip="'+esc(it.tip)+'"/>';
-  if(it.lab)s+='<text x="'+(i===n-1?W:i===0?0:i*slot+slot/2)+'" y="'+(H-4)+'" text-anchor="'+(i===n-1?'end':i===0?'start':'middle')+'">'+esc(it.lab)+'</text>';
+  if(it.lab)s+='<text style="'+(opt.small?'font-size:10px':'')+'" x="'+(i===n-1?W:i===0?0:i*slot+slot/2)+'" y="'+(H-4)+'" text-anchor="'+(i===n-1?'end':i===0?'start':'middle')+'">'+esc(it.lab)+'</text>';
  });
  return s+'</svg>';
 }
@@ -482,19 +494,21 @@ function renderBody(){
   cur=tot(w0,addDays(w0,6));lab2='이번 주';
  }else{
   const y0=+td.slice(0,4),m0=+td.slice(5,7)-1;
-  for(let i=11;i>=0;i--){const dt=new Date(y0,m0-i,1),ky=dt.getFullYear()+'-'+pad(dt.getMonth()+1),v=tot(ky+'-01',ky+'-31');items.push({v:v,tip:ky.slice(2,4)+'년 '+(dt.getMonth()+1)+'월 · '+v.toFixed(1)+'km',lab:i%3===0?(dt.getMonth()+1)+'월':'',hi:i===0})}
+  for(let m=0;m<12;m++){const ky=y0+'-'+pad(m+1),v=tot(ky+'-01',ky+'-31');items.push({v:v,nil:m>m0,tip:String(y0).slice(2)+'년 '+(m+1)+'월 · '+v.toFixed(1)+'km',lab:(m+1)+'월',hi:m===m0})}
   cur=tot(td.slice(0,7)+'-01',td.slice(0,7)+'-31');lab2='이번 달';
  }
- h+='<div class="card"><div class="rt-h"><b>러닝 트렌드</b><span class="rt-v">'+lab2+' '+cur.toFixed(1)+'<small>km</small></span><span class="rt-b">'+[['day','Day'],['week','Week'],['month','Month']].map(m=>'<button class="rtb '+(mode===m[0]?'on':'')+'" data-act="rtmode" data-v="'+m[0]+'">'+m[1]+'</button>').join('')+'</span></div>'+barChart(items,W,{h:130,label:'러닝 트렌드',fmtMax:v=>Math.round(v)+'km'})+'</div>';
- h+='<div class="card list"><h3>러닝 기록 ('+mr.length+'건) <button class="btn sm pri" data-act="addrun">＋ 러닝 입력</button></h3>';
- if(!S.runs.length)h+='<div class="empty">러닝 기록이 없어요. 오른쪽 위 버튼으로 입력하세요.</div>';
- mr.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.t||0)-(a.t||0)).forEach(r=>{
-  h+='<button class="it" data-act="edit-run" data-id="'+esc(r.id)+'"><span class="d">'+mdw(r.date)+'</span><span class="t"><b>'+(+r.km).toFixed(2)+'km</b> · '+fmtPace(r.sec/r.km)+'/km<small>'+fmtDur(r.sec)+(r.hr?' · ♥ '+esc(r.hr):'')+(r.title?' · '+esc(r.title):'')+'</small></span><span></span></button>'});
+ h+='<div class="card"><div class="rt-h"><b>러닝 트렌드</b><span class="rt-v">'+lab2+' '+cur.toFixed(1)+'<small>km</small></span><span class="rt-b">'+[['day','Day'],['week','Week'],['month','Month']].map(m=>'<button class="rtb '+(mode===m[0]?'on':'')+'" data-act="rtmode" data-v="'+m[0]+'">'+m[1]+'</button>').join('')+'</span></div>'+barChart(items,W,{h:130,label:'러닝 트렌드',small:mode==='month',fmtMax:v=>Math.round(v)+'km'})+'</div>';
+ const rsorted=mr.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.t||0)-(a.t||0));
+ h+='<div class="card list"><h3>러닝 기록 ('+mr.length+'건) <button class="btn sm" data-act="runlist">더 보기</button></h3>';
+ if(!S.runs.length)h+='<div class="empty">러닝 기록이 없어요. 더 보기에서 입력하거나 갱신 버튼을 누르세요.</div>';
+ else if(!mr.length)h+='<div class="empty">이 달 러닝 기록이 없어요.</div>';
+ rsorted.slice(0,5).forEach(r=>{h+=runRow(r)});
  h+='</div>';
  el.innerHTML=h+wBody;
 }
 
 /* ---------- 기타: 컨디션 · 챌린지 · D-day · 습관 ---------- */
+function runRow(r){return '<button class="it" data-act="edit-run" data-id="'+esc(r.id)+'"><span class="d">'+mdw(r.date)+'</span><span class="t"><b>'+(+r.km).toFixed(2)+'km</b> · '+fmtPace(r.sec/r.km)+'/km<small>'+fmtDur(r.sec)+(r.hr?' · ♥ '+esc(r.hr):'')+(r.title?' · '+esc(r.title):'')+'</small></span><span></span></button>'}
 function ddInfo(x,td){
  let d=x.date;
  if(x.repeat&&x.date){const p=x.date.split('-'),y=+td.slice(0,4);let cnd=y+'-'+p[1]+'-'+p[2];if(cnd<td)cnd=(y+1)+'-'+p[1]+'-'+p[2];d=cnd}
@@ -594,8 +608,7 @@ function renderOther(){
  const ctx=S.tx.filter(x=>isExp(x)&&x.date>=cs&&x.date<=ce),bad=ctx.filter(x=>c.chCats.indexOf(x.cat)>=0),badS=sum(bad);
  let when;if(td<cs)when='D-'+dayDiff(td,cs)+' 시작';else if(td>ce)when='종료';else when=(dayDiff(cs,td)+1)+'일차 / '+total+'일';
  h+='<div class="card"><h3>'+esc(c.chName)+'</h3><div class="kpi"><div class="v sm">'+esc(when)+'</div><div class="sub">'+mdw(cs)+' ~ '+mdw(ce)+' · 제한: '+esc(c.chCats.join(', ')||'없음')+'</div></div>'
-  +'<div style="margin-top:8px" class="'+(badS>0?'crit':'good')+'">'+(badS>0?'⚠ 제한 항목 지출 '+won(badS):'✓ 제한 항목 지출 없음')+'</div><div class="sub">챌린지 기간 전체 지출 '+won(sum(ctx))+'</div>';
- bad.slice(0,3).forEach(x=>{h+='<div class="sub">· '+mdw(x.date)+' '+esc(x.cat)+' '+won(x.amount)+'</div>'});
+  +'<div style="margin-top:8px" class="'+(badS>0?'crit':'good')+'">'+(badS>0?'<button class="lk" data-act="chlist">⚠ 제한 항목 지출 '+won(badS)+' ('+bad.length+'건) ›</button>':'✓ 제한 항목 지출 없음')+'</div><div class="sub">챌린지 기간 전체 지출 '+won(sum(ctx))+'</div>';
  h+='</div>';
  if(c.chOn===false)h=h.slice(0,chIdx);
  // habits
@@ -644,29 +657,29 @@ function yearStats(year,sel){
  return{done:done,elapsed:elapsed,rate:elapsed?Math.round(done/elapsed*100):0,longest:longest,cur:cur};
 }
 function heatmap(year,sel){
- const td=todayStr(),y1=year+'-12-31',fm=habFirst(sel),fs0=fm?fm.slice(0,7)+'-01':null;let y0=year+'-01-01';if(fs0&&fs0>y0)y0=fs0;
- if(y0>y1)return '<div class="empty">이 해에는 기록이 없어요.</div>';
- const off=(parseD(y0).getDay()+6)%7,cell=12,gap=3,L=22,T=16;
- const weeks=Math.ceil((off+dayDiff(y0,y1)+1)/7);
- let s='<svg width="'+(L+weeks*(cell+gap))+'" height="'+(T+7*(cell+gap))+'" role="img" aria-label="'+year+'년 습관 달성 기록">';
- ['월','화','수','목','금','토','일'].forEach((t,i)=>{s+='<text x="0" y="'+(T+i*(cell+gap)+cell-2)+'" style="font-size:9px">'+t+'</text>'});
- let lastM=-1;
- for(let d=y0,i=0;d<=y1;d=addDays(d,1),i++){
-  const idx=off+i,col=Math.floor(idx/7),row=idx%7,x=L+col*(cell+gap),y=T+row*(cell+gap),dt=parseD(d);
-  if(dt.getMonth()!==lastM&&dt.getDate()<=7&&row<=6){lastM=dt.getMonth();s+='<text x="'+x+'" y="10">'+(dt.getMonth()+1)+'월</text>'}
-  const v=d>td?-1:dayDone(d,sel);
-  let fill=v<0?'transparent':v===0?'var(--chip)':sel==='all'?'color-mix(in srgb,var(--accent) '+Math.round(30+70*v)+'%,var(--chip))':'var(--accent)';
-  const stroke=v<0?'var(--grid)':'none';
-  const tip=mdw(d)+'('+DOW[dt.getDay()]+') · '+(sel==='all'?Math.round(v*100)+'% 달성':v===1?'완료':'미완료');
-  s+='<rect x="'+x+'" y="'+y+'" width="'+cell+'" height="'+cell+'" rx="3" style="fill:'+fill+';stroke:'+stroke+'" data-tip="'+esc(v<0?mdw(d):tip)+'"'+(sel!=='all'&&v>=0?' data-act="hcell" data-d="'+d+'" cursor="pointer"':'')+'/>';
+ const td=todayStr(),fm=habFirst(sel);
+ let m0=0;if(fm){const fy=+fm.slice(0,4);if(fy>year)return '<div class="empty">이 해에는 기록이 없어요.</div>';if(fy===year)m0=+fm.slice(5,7)-1}
+ let out='';
+ for(let m=m0;m<12;m++){
+  const first=year+'-'+pad(m+1)+'-01',off=(parseD(first).getDay()+6)%7,days=new Date(year,m+1,0).getDate();
+  let g=['월','화','수','목','금','토','일'].map(t=>'<i>'+t+'</i>').join('');
+  for(let k=0;k<off;k++)g+='<span></span>';
+  for(let d=1;d<=days;d++){
+   const ds=year+'-'+pad(m+1)+'-'+pad(d),dt=parseD(ds),v=ds>td?-1:dayDone(ds,sel);
+   const bg=v<0?'':v===0?'':sel==='all'?'background:color-mix(in srgb,var(--accent) '+Math.round(30+70*v)+'%,var(--chip))':'background:var(--accent)';
+   const tip=mdw(ds)+'('+DOW[dt.getDay()]+') · '+(sel==='all'?Math.round(v*100)+'% 달성':v===1?'완료':'미완료');
+   out+='';
+   g+='<u class="'+(v<0?'f':'')+(v>=0.6?' hi':'')+'" style="'+bg+'" data-tip="'+esc(v<0?mdw(ds):tip)+'"'+(sel!=='all'&&v>=0?' data-act="hcell" data-d="'+ds+'" role="button"':'')+'>'+d+'</u>';
+  }
+  out+='<div class="mc"><b>'+(m+1)+'월</b><div class="mg">'+g+'</div></div>';
  }
- return s+'</svg>';
+ return out;
 }
 
 /* ---------- sheets ---------- */
 const ov=$('#ov'),sheet=$('#sheet');
 function openSheet(){ov.classList.add('open')}
-function closeSheet(){ov.classList.remove('open');ov.classList.remove('center');F=null;sheet.classList.remove('wide');if(dirty)renderAll()}
+function closeSheet(){ov.classList.remove('open');ov.classList.remove('center');ov.classList.remove('fit');F=null;sheet.classList.remove('wide');if(dirty)renderAll()}
 function chips(g,list,cur){return '<div class="chips">'+list.map(v=>'<button class="chip '+(v===cur?'on':'')+'" data-act="pick" data-g="'+g+'" data-v="'+esc(v)+'">'+esc(v)+'</button>').join('')+'</div>'}
 const fmtAmt=v=>{v=String(v||'').replace(/\D/g,'');return v?Number(v).toLocaleString('ko-KR'):''};
 const head=t=>'<div class="sh-head"><b>'+esc(t)+'</b><button class="ibtn" data-act="close" aria-label="닫기">✕</button></div>';
@@ -678,8 +691,23 @@ function setTheme(v){try{if(v==='auto')localStorage.removeItem('jk-theme');else 
 function renderSheet(){
  if(!F)return;
  sheet.classList.toggle('wide',F.kind==='hyear');
- ov.classList.toggle('center',F.kind==='txlist');
- if(F.kind==='txlist'){
+ ov.classList.toggle('center',F.kind==='txlist'||F.kind==='runlist'||F.kind==='chlist'||F.kind==='hyear');ov.classList.toggle('fit',F.kind==='hyear');
+ if(F.kind==='runlist'){
+  const L=S.runs.filter(r=>r.date&&r.date.startsWith(S.ym)).sort((a,b)=>b.date.localeCompare(a.date)||(b.t||0)-(a.t||0));
+  let h=head(S.ym.slice(2,4)+'년 '+(+S.ym.slice(5))+'월 러닝 기록 ('+L.length+'건)')+'<div style="margin:0 0 6px"><button class="btn sm pri" data-act="addrun">＋ 러닝 입력</button></div>';
+  if(!L.length)h+='<div class="empty">이 달 러닝 기록이 없습니다.</div>';
+  h+='<div class="list">'+L.map(runRow).join('')+'</div>';
+  sheet.innerHTML=h;
+ }else if(F.kind==='chlist'){
+  const c=cfg(),cs=c.chStart,ce=c.chEnd;
+  const L=S.tx.filter(x=>isExp(x)&&x.date>=cs&&x.date<=ce&&c.chCats.indexOf(x.cat)>=0).sort((a,b)=>b.date.localeCompare(a.date)||(b.t||0)-(a.t||0));
+  let h=head('제한 항목 지출 ('+L.length+'건 · '+won(sum(L))+')');
+  if(!L.length)h+='<div class="empty">제한 항목 지출이 없습니다.</div>';
+  h+='<div class="list">';
+  L.forEach(x=>{h+='<button class="it" data-act="edit-tx" data-id="'+esc(x.id)+'"><span class="d">'+mdw(x.date)+'</span><span class="t"><b>'+esc(x.cat||'')+'</b>'+(x.method?' · '+esc(x.method):'')+'<small>'+esc(x.memo||'')+'</small></span><span class="a">'+won(x.amount)+'</span></button>'});
+  h+='</div>';
+  sheet.innerHTML=h;
+ }else if(F.kind==='txlist'){
   const L=S.tx.filter(x=>x.date&&x.date.startsWith(S.ym)&&isExp(x)).sort((a,b)=>b.date.localeCompare(a.date)||(b.t||0)-(a.t||0));
   let h=head(S.ym.slice(2,4)+'년 '+(+S.ym.slice(5))+'월 지출 내역 ('+L.length+'건)');
   if(!L.length)h+='<div class="empty">이 달 지출 내역이 없습니다.</div>';
@@ -736,7 +764,7 @@ function renderSheet(){
   +'<div class="chips" style="margin-top:10px"><button class="chip sm '+(sel==='all'?'on':'')+'" data-act="hy-sel" data-v="all">전체</button>'+S.habits.map(hb=>'<button class="chip sm '+(sel===hb.id?'on':'')+'" data-act="hy-sel" data-v="'+esc(hb.id)+'">'+esc(hb.name)+'</button>').join('')+'</div>';
   if(!S.habits.length)h+='<div class="empty">습관을 먼저 추가하세요.</div>';
   else{
-   h+='<div class="kpis" style="margin:14px 0"><div class="kpi"><div class="l">'+(sel==='all'?'전체 달성일':'달성일')+'</div><div class="v sm">'+st.done+'일</div></div><div class="kpi"><div class="l">달성률</div><div class="v sm">'+st.rate+'%</div><div class="sub">기록 시작 후 '+st.elapsed+'일 기준</div></div><div class="kpi"><div class="l">최장 연속</div><div class="v sm">'+st.longest+'일</div></div><div class="kpi"><div class="l">현재 연속</div><div class="v sm">'+st.cur+'일</div></div></div>'
+   h+='<div class="kpis k4" style="margin:14px 0"><div class="kpi"><div class="l">'+(sel==='all'?'전체 달성일':'달성일')+'</div><div class="v sm">'+st.done+'일</div></div><div class="kpi"><div class="l">달성률</div><div class="v sm">'+st.rate+'%</div></div><div class="kpi"><div class="l">최장 연속</div><div class="v sm">'+st.longest+'일</div></div><div class="kpi"><div class="l">현재 연속</div><div class="v sm">'+st.cur+'일</div></div></div>'
    +'<div class="hm">'+heatmap(yr,sel)+'</div>';
   }
   sheet.innerHTML=h;
@@ -912,6 +940,8 @@ document.addEventListener('click',e=>{
   case 'add-sale':txSheet(null,'sale');break;
   case 'edit-tx':txSheet(b.dataset.id);break;
   case 'txlist':F={kind:'txlist'};renderSheet();openSheet();break;
+  case 'runlist':F={kind:'runlist'};renderSheet();openSheet();break;
+  case 'chlist':F={kind:'chlist'};renderSheet();openSheet();break;
   case 'close':closeSheet();break;
   case 'type':if(F){F.type=v;F.cat='';renderSheet()}break;
   case 'pick':if(F){F[b.dataset.g]=v;b.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b))}break;
@@ -993,7 +1023,7 @@ function showTip(e){
  const t=e.target.closest&&e.target.closest('[data-tip]');
  if(!t){tip.style.display='none';return}
  tip.textContent=t.getAttribute('data-tip');tip.style.display='block';
- const w=tip.offsetWidth,x=Math.min(Math.max(8,e.clientX+12),innerWidth-w-8),y=Math.max(8,e.clientY-34);
+ const w=tip.offsetWidth,hh=tip.offsetHeight,touch=e.pointerType==='touch'||e.pointerType==='pen',x=Math.min(Math.max(8,e.clientX-w/2),innerWidth-w-8);let y=e.clientY-hh-(touch?58:16);if(y<8)y=e.clientY+(touch?48:20);
  tip.style.left=x+'px';tip.style.top=y+'px';
 }
 document.addEventListener('pointermove',showTip);
